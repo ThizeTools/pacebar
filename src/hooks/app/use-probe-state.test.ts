@@ -123,11 +123,11 @@ describe("useProbeState", () => {
         failures: 1,
         retryAt: NOW + 120_000,
         providerAsked: true,
-        message: expect.stringMatching(/^Claude asked OpenUsage to wait\. Retrying at .+\.$/),
+        message: expect.stringMatching(/^Claude asked Pacebar to wait\. Retrying at .+\.$/),
       })
       const state = result.current.pluginStates.claude
       expect(state.error).toBeNull()
-      expect(state.notice).toMatch(/^Claude asked OpenUsage to wait\. Retrying at .+\.$/)
+      expect(state.notice).toMatch(/^Claude asked Pacebar to wait\. Retrying at .+\.$/)
       expect(state.lastUpdatedAt).toBeNull()
     })
 
@@ -148,7 +148,7 @@ describe("useProbeState", () => {
       expect(state.data).toBe(goodReading)
       expect(state.lastUpdatedAt).toBe(NOW)
       expect(state.error).toBeNull()
-      expect(state.notice).toContain("asked OpenUsage to wait")
+      expect(state.notice).toContain("asked Pacebar to wait")
       expect(result.current.backoffsRef.current.claude.providerAsked).toBe(true)
     })
 
@@ -313,7 +313,7 @@ describe("useProbeState", () => {
             failures: 1,
             retryAt: NOW + 120_000,
             providerAsked: true,
-            message: "Claude asked OpenUsage to wait. Retrying at 3:45 PM.",
+            message: "Claude asked Pacebar to wait. Retrying at 3:45 PM.",
           },
           codex: { failures: 1, retryAt: NOW - 1, providerAsked: true, message: "old" },
         })
@@ -322,7 +322,7 @@ describe("useProbeState", () => {
       expect(result.current.backoffsRef.current.claude.retryAt).toBe(NOW + 120_000)
       expect(result.current.backoffsRef.current.codex).toBeUndefined()
       expect(result.current.pluginStates.claude.notice).toBe(
-        "Claude asked OpenUsage to wait. Retrying at 3:45 PM."
+        "Claude asked Pacebar to wait. Retrying at 3:45 PM."
       )
       expect(result.current.pluginStates.codex).toBeUndefined()
     })

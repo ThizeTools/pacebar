@@ -69,8 +69,6 @@ const defaultProps = {
   onThemeModeChange: vi.fn(),
   resetTimerDisplayMode: "relative" as const,
   onResetTimerDisplayModeChange: vi.fn(),
-  statsShortcut: null,
-  onStatsShortcutChange: vi.fn(),
   startOnLogin: false,
   onStartOnLoginChange: vi.fn(),
   widgetVisible: false,
@@ -95,7 +93,7 @@ afterEach(() => {
   cleanup()
 })
 
-const openTab = (name: "General" | "Shortcuts" | "Widget" | "Plugins") =>
+const openTab = (name: "General" | "Widget" | "Plugins") =>
   userEvent.click(screen.getByRole("tab", { name }))
 
 describe("SettingsPage", () => {
@@ -152,7 +150,7 @@ describe("SettingsPage", () => {
     expect(screen.getByText("Auto Refresh")).toBeInTheDocument()
     expect(
       screen.getByText(
-        "Every 5 minutes. Providers that rate-limit OpenUsage are retried later automatically; use Refresh to update now."
+        "Every 5 minutes. Providers that rate-limit Pacebar are retried later automatically; use Refresh to update now."
       )
     ).toBeInTheDocument()
     expect(screen.queryByRole("radiogroup", { name: "Auto-update interval" })).not.toBeInTheDocument()
@@ -253,13 +251,6 @@ describe("SettingsPage", () => {
     await openTab("Widget")
     await userEvent.click(screen.getByLabelText("Beta"))
     expect(onWidgetProviderIdsChange).toHaveBeenCalledWith(["a", "b"])
-  })
-
-  it("renders the global shortcut section", async () => {
-    render(<SettingsPage {...defaultProps} />)
-    await openTab("Shortcuts")
-    expect(screen.getByText("Global Shortcut")).toBeInTheDocument()
-    expect(screen.getByText("Show or hide the stats panel from anywhere")).toBeInTheDocument()
   })
 
   it("shows each enabled provider's metrics in the widget tab", async () => {

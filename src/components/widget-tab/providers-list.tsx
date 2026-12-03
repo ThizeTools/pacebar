@@ -9,7 +9,7 @@ export interface ProvidersListProps {
   model: WidgetProvidersModel
   /**
    * "cards" (default, what Windows shows): a card per provider with its metrics indented below.
-   * "compact": one dense row per provider with its metric checkboxes inline on the right.
+   * "compact": the provider on its own line, its metric checkboxes on one line below.
    */
   variant?: "cards" | "compact"
 }
@@ -55,7 +55,7 @@ export function ProvidersList({ model, variant = "cards" }: ProvidersListProps) 
           <label
             className={cn(
               "flex items-center gap-2 select-none",
-              compact ? "min-w-0 flex-1 text-[13px]" : "px-3 py-2 rounded-md bg-card text-sm"
+              compact ? "w-fit max-w-full text-[13px] font-medium" : "px-3 py-2 rounded-md bg-card text-sm"
             )}
           >
             <Checkbox
@@ -87,9 +87,10 @@ export function ProvidersList({ model, variant = "cards" }: ProvidersListProps) 
 
         if (compact) {
           return (
-            <div key={`widget-provider-${plugin.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5">
+            <div key={`widget-provider-${plugin.id}`} data-testid={`widget-provider-row-${plugin.id}`} className="space-y-1.5 py-2">
               {providerLabel}
-              {options.length > 0 && <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">{metricLabels}</div>}
+              {/* pl-6 lines the metrics up under the provider icon (checkbox + gap). */}
+              {options.length > 0 && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-6">{metricLabels}</div>}
             </div>
           )
         }

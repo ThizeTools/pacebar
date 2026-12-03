@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds OpenUsage.app for this Mac, signs it with a stable local identity and installs it in /Applications.
+# Builds Pacebar.app for this Mac, signs it with a stable local identity and installs it in /Applications.
 #
 # The identity is a self-signed certificate made on this Mac (no Apple account; files in ~/.openusage-signing).
 # Its designated requirement pins the certificate, so the Accessibility permission survives rebuilds. The Keychain
@@ -11,8 +11,8 @@ set -e
 
 IDENTITY="${OPENUSAGE_SIGNING_IDENTITY:-A8541F368ACC8F3CB17E6A149C59A03364467871}" # OpenUsage Local Signing (self-signed)
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/src-tauri/target/release/bundle/macos/OpenUsage.app"
-DEST="/Applications/OpenUsage.app"
+APP="$ROOT/src-tauri/target/release/bundle/macos/Pacebar.app"
+DEST="/Applications/Pacebar.app"
 
 if ! security find-identity -p codesigning | grep -q -- "$IDENTITY"; then
   echo "error: code signing identity \"$IDENTITY\" not found in the keychain" >&2
@@ -26,6 +26,7 @@ APPLE_SIGNING_IDENTITY="$IDENTITY" bun tauri build --bundles app \
 
 codesign --verify --deep --strict "$APP"
 
+osascript -e 'tell application "Pacebar" to quit' 2>/dev/null || true
 osascript -e 'tell application "OpenUsage" to quit' 2>/dev/null || true
 sleep 2
 rm -rf "$DEST"

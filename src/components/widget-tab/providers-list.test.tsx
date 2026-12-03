@@ -28,7 +28,7 @@ describe("ProvidersList compact variant", () => {
 
   it("disables the metrics of a hidden provider", () => {
     render(<ProvidersList model={makeWidgetTabModel({ providerIds: ["claude"] })} variant="compact" />)
-    const codexRow = screen.getByLabelText("ChatGPT").closest("div.flex-wrap") as HTMLElement
+    const codexRow = screen.getByTestId("widget-provider-row-codex")
     for (const box of within(codexRow).getAllByRole("checkbox").slice(1)) {
       expect(box).toHaveAttribute("aria-disabled", "true")
     }

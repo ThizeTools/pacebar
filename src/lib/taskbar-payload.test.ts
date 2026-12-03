@@ -76,7 +76,7 @@ describe("buildTaskbarPayload", () => {
 
     expect(payload.tooltip).toBe(
       [
-        "OpenUsage",
+        "Pacebar",
         "Claude: 25%",
         "Codex: Session 40% · Weekly 60%",
         `Cursor: limit reached — available ${formatAvailableAt(limitedUntilMs)}`,

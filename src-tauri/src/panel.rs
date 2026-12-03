@@ -299,11 +299,6 @@ fn position_panel_from_tray(app_handle: &AppHandle) {
     }
 }
 
-#[cfg(target_os = "macos")]
-pub fn show_panel(app_handle: &AppHandle) {
-    crate::macos_dock::run_main(app_handle, show_panel_on_main);
-}
-
 /// Opens the transient popup: no Dock icon, no Cmd-Tab entry, positioned under the
 /// tray icon, key; click-outside hides it (see the resign-key handler in `init`).
 #[cfg(target_os = "macos")]

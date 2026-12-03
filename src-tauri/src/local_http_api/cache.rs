@@ -91,7 +91,7 @@ enum CacheFlushResult {
 }
 
 // ---------------------------------------------------------------------------
-// Global cache state (same pattern as managed_shortcut_slot in lib.rs)
+// Global cache state (a static Mutex slot)
 // ---------------------------------------------------------------------------
 
 pub(super) fn cache_state() -> &'static Mutex<CacheState> {

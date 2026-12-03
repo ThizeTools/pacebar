@@ -528,7 +528,7 @@ describe("App", () => {
     render(<App />)
     await waitFor(() => expect(state.startBatchMock).toHaveBeenCalled())
 
-    await waitFor(() => expect(state.traySetTooltipMock).toHaveBeenCalledWith(expect.stringContaining("OpenUsage")))
+    await waitFor(() => expect(state.traySetTooltipMock).toHaveBeenCalledWith(expect.stringContaining("Pacebar")))
     expect(state.traySetTooltipMock).toHaveBeenCalledWith(expect.stringContaining("Alpha: --%"))
     expect(state.traySetIconMock).not.toHaveBeenCalled()
     expect(state.invokeMock).not.toHaveBeenCalledWith("update_provider_tray_icons", expect.anything())
@@ -561,13 +561,13 @@ describe("App", () => {
 
     render(<App />)
     await waitFor(() => expect(state.startBatchMock).toHaveBeenCalled())
-    await waitFor(() => expect(state.traySetTooltipMock).toHaveBeenCalledWith(expect.stringContaining("OpenUsage")))
+    await waitFor(() => expect(state.traySetTooltipMock).toHaveBeenCalledWith(expect.stringContaining("Pacebar")))
     expect(state.traySetIconMock).not.toHaveBeenCalled()
     expect(state.renderTrayRasterIconMock).not.toHaveBeenCalled()
     expect(state.invokeMock).not.toHaveBeenCalledWith("update_provider_tray_icons", expect.anything())
   })
 
-  it("uses OpenUsage tooltip when no provider data exists", async () => {
+  it("uses Pacebar tooltip when no provider data exists", async () => {
     state.invokeMock.mockImplementation(async (cmd: string) => {
       if (cmd === "list_plugins") {
         return [
@@ -593,7 +593,7 @@ describe("App", () => {
 
     render(<App />)
     await waitFor(() => expect(state.startBatchMock).toHaveBeenCalled())
-    await waitFor(() => expect(state.traySetTooltipMock).toHaveBeenCalledWith(expect.stringContaining("OpenUsage")))
+    await waitFor(() => expect(state.traySetTooltipMock).toHaveBeenCalledWith(expect.stringContaining("Pacebar")))
     expect(state.renderTrayRasterIconMock).not.toHaveBeenCalled()
   })
 
@@ -614,7 +614,7 @@ describe("App", () => {
     })
 
     render(<App />)
-    await waitFor(() => expect(state.traySetTooltipMock).toHaveBeenCalledWith(expect.stringContaining("OpenUsage")))
+    await waitFor(() => expect(state.traySetTooltipMock).toHaveBeenCalledWith(expect.stringContaining("Pacebar")))
     expect(state.renderTrayRasterIconMock).not.toHaveBeenCalled()
     expect(state.traySetTitleMock).not.toHaveBeenCalledWith("--")
   })
@@ -677,13 +677,13 @@ describe("App", () => {
     render(<App />)
 
     // Open about via version button in footer
-    await userEvent.click(await screen.findByRole("button", { name: /OpenUsage/i }))
-    await screen.findByText(/Windows-focused fork of/)
+    await userEvent.click(await screen.findByRole("button", { name: /Pacebar/i }))
+    await screen.findByText(/Based on/)
 
     // Close about via ESC key
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
     await waitFor(() => {
-      expect(screen.queryByText(/Windows-focused fork of/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Based on/)).not.toBeInTheDocument()
     })
   })
 

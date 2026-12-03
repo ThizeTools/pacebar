@@ -1,4 +1,7 @@
+import { useEffect } from "react"
 import { useShallow } from "zustand/react/shallow"
+import { exit } from "@tauri-apps/plugin-process"
+import { QuitDialog } from "@/components/quit-dialog"
 import { AppContent, type AppContentActionProps } from "@/components/app/app-content"
 import { PanelFooter } from "@/components/panel-footer"
 import { SideNav, type NavPlugin, type PluginContextAction } from "@/components/side-nav"
@@ -50,12 +53,18 @@ export function AppShell({
     setActiveView,
     showAbout,
     setShowAbout,
+    showQuitConfirm,
+    setShowQuitConfirm,
+    setUpdateReady,
   } = useAppUiStore(
     useShallow((state) => ({
       activeView: state.activeView,
       setActiveView: state.setActiveView,
       showAbout: state.showAbout,
       setShowAbout: state.setShowAbout,
+      showQuitConfirm: state.showQuitConfirm,
+      setShowQuitConfirm: state.setShowQuitConfirm,
+      setUpdateReady: state.setUpdateReady,
     }))
   )
 
@@ -75,9 +84,19 @@ export function AppShell({
   })
 
   const appVersion = useAppVersion()
-  const { updateStatus, triggerInstall, checkForUpdates } = useAppUpdate()
+  const { updateStatus, triggerInstall } = useAppUpdate()
+  useEffect(() => {
+    setUpdateReady(updateStatus.status === "ready")
+  }, [updateStatus.status, setUpdateReady])
   const isWindows = isWindowsPlatform()
   const panelHeightOverheadPx = isWindows ? 0 : ARROW_OVERHEAD_PX
+
+  const handleQuit = () => {
+    exit(0).catch((error) => {
+      console.error("Failed to quit:", error)
+      setShowQuitConfirm(false)
+    })
+  }
 
   return (
     <div
@@ -105,6 +124,7 @@ export function AppShell({
             isPluginRefreshAvailable={isPluginRefreshAvailable}
             onReorder={onNavReorder}
             anchor={panelAnchor}
+            onQuit={() => setShowQuitConfirm(true)}
           />
           <div className="flex-1 flex flex-col px-3 pt-2 pb-1.5 min-w-0 bg-card dark:bg-muted/50">
             <div className="relative flex-1 min-h-0">
@@ -128,7 +148,6 @@ export function AppShell({
               autoUpdateNextAt={autoUpdateNextAt}
               updateStatus={updateStatus}
               onUpdateInstall={triggerInstall}
-              onUpdateCheck={checkForUpdates}
               onRefreshAll={onRefreshAll}
               showAbout={showAbout}
               onShowAbout={() => setShowAbout(true)}
@@ -136,6 +155,9 @@ export function AppShell({
             />
           </div>
         </div>
+        {showQuitConfirm && (
+          <QuitDialog onCancel={() => setShowQuitConfirm(false)} onConfirm={handleQuit} />
+        )}
       </div>
     </div>
   )

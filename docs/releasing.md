@@ -4,7 +4,7 @@
 
 1. The app checks for a new version when it opens and every 15 minutes (`src/hooks/use-app-update.ts`).
 2. If there is one, it downloads in the background. The panel footer shows "Downloading update 42%".
-3. When done, the footer shows a **Restart to update** button.
+3. When done, the footer shows an amber "Pacebar x.y.z is ready" banner with a **Restart** button.
 4. One click installs and reopens the app. Nothing else to do.
 
 Updates are verified with a signature: the app only accepts files signed by the private key that matches the
@@ -37,7 +37,7 @@ git push && git push origin v1.0.1
 
 The `Publish` workflow (`.github/workflows/publish.yml`) builds Windows, Mac Apple Silicon and Mac Intel, creates the
 GitHub release and uploads `latest.json` plus the `.sig` files. Installed apps find it at
-`https://github.com/ThizeTools/openusage/releases/latest/download/latest.json`.
+`https://github.com/ThizeTools/pacebar/releases/latest/download/latest.json`.
 
 The tag, `package.json`, `tauri.conf.json` and `Cargo.toml` versions must match, or the workflow fails.
 

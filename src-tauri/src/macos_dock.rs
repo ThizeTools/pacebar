@@ -124,7 +124,7 @@ pub fn install_menu(app: &tauri::App) -> tauri::Result<()> {
     let handle = app.handle();
     let app_menu = Submenu::with_items(
         handle,
-        "OpenUsage",
+        "Pacebar",
         true,
         &[&PredefinedMenuItem::quit(handle, None)?],
     )?;
@@ -167,7 +167,7 @@ pub fn install_menu(app: &tauri::App) -> tauri::Result<()> {
 }
 
 /// Cmd-W: closes (hides) the Settings window. The stats panel is closed by
-/// click-outside / Escape / tray / shortcut instead.
+/// click-outside / Escape / tray instead.
 fn close_front_window(app: &AppHandle) {
     run_main(app, |app| {
         let Some(settings) = app.get_webview_window(SETTINGS_LABEL) else {

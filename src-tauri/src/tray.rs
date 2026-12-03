@@ -1,4 +1,3 @@
-use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::AppHandle;
 use tauri_plugin_store::StoreExt;
@@ -6,7 +5,7 @@ use tauri_plugin_store::StoreExt;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use crate::panel::{show_panel, toggle_panel_from_tray};
+use crate::panel::toggle_panel_from_tray;
 
 const LOG_LEVEL_STORE_KEY: &str = "logLevel";
 const TRAY_ID: &str = "tray";
@@ -31,8 +30,9 @@ fn get_stored_log_level(app_handle: &AppHandle) -> log::LevelFilter {
     }
 }
 
-fn is_left_click(button: MouseButton, button_state: MouseButtonState) -> bool {
-    button == MouseButton::Left
+/// Left or right click opens the panel; there is no tray menu (Quit lives in the panel).
+fn is_click(button: MouseButton, button_state: MouseButtonState) -> bool {
+    matches!(button, MouseButton::Left | MouseButton::Right)
         && matches!(button_state, MouseButtonState::Up | MouseButtonState::Down)
 }
 
@@ -62,7 +62,7 @@ fn toggle_panel_from_tray_event(app_handle: &AppHandle, event: TrayIconEvent) {
         return;
     };
 
-    if !is_left_click(button, button_state) || !should_handle_tray_click() {
+    if !is_click(button, button_state) || !should_handle_tray_click() {
         return;
     }
 
@@ -96,31 +96,10 @@ pub fn create(app_handle: &AppHandle) -> tauri::Result<()> {
     // Load persisted log level
     log::set_max_level(get_stored_log_level(app_handle));
 
-    let show_stats = MenuItem::with_id(app_handle, "show_stats", "Show Stats", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app_handle, "quit", "Quit", true, None::<&str>)?;
-
-    let menu = Menu::with_items(app_handle, &[&show_stats, &quit])?;
-
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
         .icon_as_template(cfg!(target_os = "macos"))
-        .tooltip("OpenUsage")
-        .menu(&menu)
-        .show_menu_on_left_click(false)
-        .on_menu_event(move |app_handle, event| {
-            log::debug!("tray menu: {}", event.id.as_ref());
-            match event.id.as_ref() {
-                "show_stats" => {
-                    // show_panel emits tray:navigate "home" to land on Stats.
-                    show_panel(app_handle);
-                }
-                "quit" => {
-                    log::info!("quit requested via tray");
-                    app_handle.exit(0);
-                }
-                _ => {}
-            }
-        })
+        .tooltip("Pacebar")
         .on_tray_icon_event(|tray, event| {
             toggle_panel_from_tray_event(tray.app_handle(), event);
         })
@@ -131,14 +110,15 @@ pub fn create(app_handle: &AppHandle) -> tauri::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_left_click, should_handle_tray_click};
+    use super::{is_click, should_handle_tray_click};
     use tauri::tray::{MouseButton, MouseButtonState};
 
     #[test]
-    fn accepts_left_click_down_and_up() {
-        assert!(is_left_click(MouseButton::Left, MouseButtonState::Up));
-        assert!(is_left_click(MouseButton::Left, MouseButtonState::Down));
-        assert!(!is_left_click(MouseButton::Right, MouseButtonState::Up));
+    fn left_and_right_click_open_the_panel() {
+        assert!(is_click(MouseButton::Left, MouseButtonState::Up));
+        assert!(is_click(MouseButton::Left, MouseButtonState::Down));
+        assert!(is_click(MouseButton::Right, MouseButtonState::Up));
+        assert!(!is_click(MouseButton::Middle, MouseButtonState::Up));
     }
 
     #[test]

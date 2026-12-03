@@ -853,14 +853,14 @@ describe("ProviderCard", () => {
     render(
       <ProviderCard
         name="Claude"
-        notice="Claude asked OpenUsage to wait. Retrying at 3:45 PM."
+        notice="Claude asked Pacebar to wait. Retrying at 3:45 PM."
         lastUpdatedAt={Date.now()}
         lines={[{ type: "text", label: "Plan", value: "Max" }]}
       />
     )
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Claude asked OpenUsage to wait. Retrying at 3:45 PM."
+      "Claude asked Pacebar to wait. Retrying at 3:45 PM."
     )
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(screen.getByText("Plan")).toBeInTheDocument()

@@ -345,7 +345,7 @@ pub unsafe fn render(payload: Option<&TaskbarPayload>, height: i32, dpi: u32, li
 
     let providers = payload.map(|p| p.providers.as_slice()).unwrap_or(&[]);
     if providers.is_empty() {
-        let text = "OpenUsage";
+        let text = "Pacebar";
         let w = unsafe { gdi.measure(gdi.label, text).0 } + pad * 2;
         let mut f = Frame::new(w, height);
         if hover {

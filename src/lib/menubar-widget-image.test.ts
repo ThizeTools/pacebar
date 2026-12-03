@@ -598,6 +598,18 @@ describe("renderMenuBarWidgetPng", () => {
     expect(ctx.arc).not.toHaveBeenCalled()
   })
 
+  it("draws the amber update dot at the top-left corner only when asked", async () => {
+    const { ctx, fillStyles } = fakeCanvas()
+    await renderMenuBarWidgetPng(demo, opts)
+    expect(ctx.arc).not.toHaveBeenCalled()
+    expect(fillStyles).not.toContain("#FFB020")
+
+    await renderMenuBarWidgetPng(demo, { ...opts, updateDot: true })
+    expect(ctx.arc).toHaveBeenLastCalledWith(4.5, 4.5, 3, 0, Math.PI * 2)
+    expect(fillStyles.at(-1)).toBe("#FFB020")
+    expect(ctx.globalCompositeOperation).toBe("source-over")
+  })
+
   it("renderMenuBarWidgetRgba returns the raw pixels as base64 with the canvas size", async () => {
     const { ctx } = fakeCanvas()
     const data = new Uint8ClampedArray([1, 2, 3, 4, 5, 6, 7, 8])

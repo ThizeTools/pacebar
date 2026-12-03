@@ -94,7 +94,7 @@ describe("useTrayIcon", () => {
       })
     )
 
-    await waitFor(() => expect(tray.setTooltip).toHaveBeenCalledWith(expect.stringContaining("OpenUsage")))
+    await waitFor(() => expect(tray.setTooltip).toHaveBeenCalledWith(expect.stringContaining("Pacebar")))
     expect(tray.setTitle).not.toHaveBeenCalled()
     expect(tray.setTooltip).toHaveBeenCalledWith(expect.stringContaining("Claude: --%"))
     // Icon is set once in Rust (app/taskbar icon); frontend must not override it.
@@ -144,7 +144,7 @@ describe("useTrayIcon", () => {
     expect(renderTrayRasterIconMock).not.toHaveBeenCalled()
   })
 
-  it("keeps OpenUsage tooltip when settings are missing or all providers are disabled", async () => {
+  it("keeps Pacebar tooltip when settings are missing or all providers are disabled", async () => {
     const tray = makeTray()
     getByIdMock.mockResolvedValue(tray)
 
@@ -159,11 +159,11 @@ describe("useTrayIcon", () => {
       { initialProps: { settings: null as PluginSettings | null } }
     )
 
-    await waitFor(() => expect(tray.setTooltip).toHaveBeenCalledWith("OpenUsage"))
+    await waitFor(() => expect(tray.setTooltip).toHaveBeenCalledWith("Pacebar"))
 
     rerender({ settings: { order: ["claude"], disabled: ["claude"] } })
 
-    await waitFor(() => expect(tray.setTooltip).toHaveBeenCalledWith("OpenUsage"))
+    await waitFor(() => expect(tray.setTooltip).toHaveBeenCalledWith("Pacebar"))
     expect(renderTrayRasterIconMock).not.toHaveBeenCalled()
   })
 })

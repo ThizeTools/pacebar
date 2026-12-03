@@ -92,7 +92,7 @@ describe("useProbe launch", () => {
         failures: 1,
         retryAt: NOW + 3 * MIN,
         providerAsked: true,
-        message: "Claude asked OpenUsage to wait. Retrying at 3:45 PM.",
+        message: "Claude asked Pacebar to wait. Retrying at 3:45 PM.",
       },
     })
     const { result } = setup()
@@ -103,7 +103,7 @@ describe("useProbe launch", () => {
 
     // Stale data, but the provider asked us to wait.
     expect(result.current.selectDueProviders(["claude"])).toEqual([])
-    expect(result.current.pluginStates.claude.notice).toContain("asked OpenUsage to wait")
+    expect(result.current.pluginStates.claude.notice).toContain("asked Pacebar to wait")
     expect(result.current.pluginStates.claude.data).not.toBeNull()
 
     // Once the retry time passes, it is probed again.

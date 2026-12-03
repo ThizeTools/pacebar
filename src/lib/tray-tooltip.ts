@@ -60,7 +60,7 @@ function getOrderedTooltipBars(bars: TrayPrimaryBar[], pluginsMeta: PluginMeta[]
 }
 
 function buildTrayTooltip(orderedBars: ReturnType<typeof getOrderedTooltipBars>, visibleCount: number): string {
-  const lines = ["OpenUsage"]
+  const lines = ["Pacebar"]
   const summariesByPluginId = new Map<string, string[]>()
   const metaByPluginId = new Map<string, PluginMeta>()
 
@@ -84,12 +84,12 @@ function buildTrayTooltip(orderedBars: ReturnType<typeof getOrderedTooltipBars>,
 
 export function formatTrayTooltip(bars: TrayPrimaryBar[], pluginsMeta: PluginMeta[]): string {
   const orderedBars = getOrderedTooltipBars(bars, pluginsMeta)
-  if (orderedBars.length === 0) return "OpenUsage"
+  if (orderedBars.length === 0) return "Pacebar"
 
   for (let visibleCount = orderedBars.length; visibleCount >= 0; visibleCount -= 1) {
     const tooltip = buildTrayTooltip(orderedBars, visibleCount)
     if (tooltip.length <= WINDOWS_TRAY_TOOLTIP_MAX_LENGTH) return tooltip
   }
 
-  return "OpenUsage"
+  return "Pacebar"
 }

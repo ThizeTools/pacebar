@@ -21,7 +21,7 @@ vi.mock("@/lib/analytics", () => ({
   track: trackMock,
 }))
 
-import { useAppUpdate } from "@/hooks/use-app-update"
+import { useAppUpdate, retryDelayMs } from "@/hooks/use-app-update"
 
 declare global {
   // eslint-disable-next-line no-var
@@ -121,7 +121,7 @@ describe("useAppUpdate", () => {
     await act(() => Promise.resolve()) // extra tick for download to complete
 
     expect(downloadMock).toHaveBeenCalled()
-    expect(result.current.updateStatus).toEqual({ status: "ready" })
+    expect(result.current.updateStatus).toEqual({ status: "ready", version: "1.0.0" })
   })
 
   it("does not check again when already ready", async () => {
@@ -154,12 +154,62 @@ describe("useAppUpdate", () => {
     vi.useRealTimers()
   })
 
-  it("transitions to error when check throws", async () => {
-    checkMock.mockRejectedValue(new Error("network error"))
-    const { result } = renderHook(() => useAppUpdate())
-    await act(() => Promise.resolve())
-    await act(() => Promise.resolve())
-    expect(result.current.updateStatus).toEqual({ status: "error", message: "Update check failed" })
+  it("transitions to error and retries after 1 minute when check throws", async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 0, 1, 12, 0, 0))
+      const now = Date.now()
+      checkMock.mockRejectedValue(new Error("network error"))
+      const { result } = renderHook(() => useAppUpdate())
+      await act(() => Promise.resolve())
+      await act(() => Promise.resolve())
+      expect(result.current.updateStatus).toEqual({
+        status: "error",
+        message: "Couldn't check for updates",
+        retryAt: now + 60_000,
+      })
+      expect(checkMock).toHaveBeenCalledTimes(1)
+
+      await act(async () => { vi.advanceTimersByTime(60_000) })
+      expect(checkMock).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("doubles the retry delay on repeated failures and resets after a success", async () => {
+    vi.useFakeTimers()
+    try {
+      checkMock.mockRejectedValue(new Error("network error"))
+      const { result } = renderHook(() => useAppUpdate())
+      await act(() => Promise.resolve())
+      await act(() => Promise.resolve())
+
+      // Second failure -> 2 min.
+      await act(async () => { vi.advanceTimersByTime(60_000) })
+      expect(checkMock).toHaveBeenCalledTimes(2)
+      let status = result.current.updateStatus
+      expect(status.status === "error" && status.retryAt).toBe(Date.now() + 120_000)
+
+      // Success resets the counter.
+      checkMock.mockResolvedValue(null)
+      await act(async () => { vi.advanceTimersByTime(120_000) })
+      expect(result.current.updateStatus).toEqual({ status: "up-to-date" })
+      await act(async () => { vi.advanceTimersByTime(3000) })
+
+      // Next failure is back to 1 min.
+      checkMock.mockRejectedValue(new Error("network error"))
+      await act(async () => { void result.current.checkForUpdates() })
+      status = result.current.updateStatus
+      expect(status.status === "error" && status.retryAt).toBe(Date.now() + 60_000)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("computes retry delays: 1, 2, 4, 8, then capped at 15 minutes", () => {
+    const minutes = [1, 2, 3, 4, 5, 6].map((n) => retryDelayMs(n) / 60_000)
+    expect(minutes).toEqual([1, 2, 4, 8, 15, 15])
   })
 
   it("reports indeterminate progress when content length is unknown", async () => {
@@ -196,15 +246,28 @@ describe("useAppUpdate", () => {
     await act(async () => { resolveDownload?.() })
   })
 
-  it("transitions to error on download failure", async () => {
-    const downloadMock = vi.fn().mockRejectedValue(new Error("download failed"))
-    checkMock.mockResolvedValue({ version: "1.0.0", download: downloadMock, install: vi.fn() })
+  it("transitions to error on download failure and retries", async () => {
+    vi.useFakeTimers()
+    try {
+      const now = Date.now()
+      const downloadMock = vi.fn().mockRejectedValue(new Error("download failed"))
+      checkMock.mockResolvedValue({ version: "1.0.0", download: downloadMock, install: vi.fn() })
 
-    const { result } = renderHook(() => useAppUpdate())
-    await act(() => Promise.resolve())
-    await act(() => Promise.resolve()) // extra tick for error to propagate
+      const { result } = renderHook(() => useAppUpdate())
+      await act(() => Promise.resolve())
+      await act(() => Promise.resolve()) // extra tick for error to propagate
 
-    expect(result.current.updateStatus).toEqual({ status: "error", message: "Download failed" })
+      expect(result.current.updateStatus).toEqual({
+        status: "error",
+        message: "Couldn't download the update",
+        retryAt: now + 60_000,
+      })
+
+      await act(async () => { vi.advanceTimersByTime(60_000) })
+      expect(checkMock).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("installs and relaunches when ready", async () => {
@@ -226,19 +289,34 @@ describe("useAppUpdate", () => {
     expect(result.current.updateStatus).toEqual({ status: "idle" })
   })
 
-  it("transitions to error on install failure", async () => {
-    const installMock = vi.fn().mockRejectedValue(new Error("install failed"))
-    const downloadMock = vi.fn(async (onEvent: (event: any) => void) => {
-      onEvent({ event: "Finished", data: {} })
-    })
-    checkMock.mockResolvedValue({ version: "1.0.0", download: downloadMock, install: installMock })
+  it("transitions to error on install failure and retries", async () => {
+    vi.useFakeTimers()
+    try {
+      const installMock = vi.fn().mockRejectedValue(new Error("install failed"))
+      const downloadMock = vi.fn(async (onEvent: (event: any) => void) => {
+        onEvent({ event: "Finished", data: {} })
+      })
+      checkMock.mockResolvedValue({ version: "1.0.0", download: downloadMock, install: installMock })
 
-    const { result } = renderHook(() => useAppUpdate())
-    await act(() => Promise.resolve())
-    await act(() => Promise.resolve()) // wait for download
+      const { result } = renderHook(() => useAppUpdate())
+      await act(() => Promise.resolve())
+      await act(() => Promise.resolve()) // wait for download
+      expect(result.current.updateStatus.status).toBe("ready")
 
-    await act(() => result.current.triggerInstall())
-    expect(result.current.updateStatus).toEqual({ status: "error", message: "Install failed" })
+      await act(() => result.current.triggerInstall())
+      expect(result.current.updateStatus).toEqual({
+        status: "error",
+        message: "Couldn't install the update",
+        retryAt: Date.now() + 60_000,
+      })
+
+      // The retry checks and downloads again, ready for another click.
+      await act(async () => { vi.advanceTimersByTime(60_000) })
+      expect(checkMock).toHaveBeenCalledTimes(2)
+      expect(result.current.updateStatus).toEqual({ status: "ready", version: "1.0.0" })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("does not update state after unmount during check", async () => {

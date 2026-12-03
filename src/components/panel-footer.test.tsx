@@ -11,7 +11,7 @@ vi.mock("@tauri-apps/plugin-opener", () => ({
 
 const idle: UpdateStatus = { status: "idle" }
 const noop = () => {}
-const footerProps = { showAbout: false, onShowAbout: noop, onCloseAbout: noop, onUpdateCheck: noop }
+const footerProps = { showAbout: false, onShowAbout: noop, onCloseAbout: noop }
 
 describe("PanelFooter", () => {
   it("shows countdown in minutes when >= 60 seconds", () => {
@@ -99,56 +99,55 @@ describe("PanelFooter", () => {
     expect(screen.getByText("Downloading update...")).toBeTruthy()
   })
 
-  it("shows restart button when ready", async () => {
+  it("shows the ready banner with a Restart button and hides the countdown", async () => {
     const onInstall = vi.fn()
     render(
       <PanelFooter
         version="0.0.0"
-        autoUpdateNextAt={null}
-        updateStatus={{ status: "ready" }}
+        autoUpdateNextAt={Date.now() + 60_000}
+        updateStatus={{ status: "ready", version: "1.4.0" }}
         onUpdateInstall={onInstall}
         {...footerProps}
       />
     )
-    const button = screen.getByText("Restart to update")
-    expect(button).toBeTruthy()
-    await userEvent.click(button)
+    expect(screen.getByText("Pacebar 1.4.0 is ready")).toBeTruthy()
+    expect(screen.queryByText(/Next update in/)).toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: "Restart" }))
     expect(onInstall).toHaveBeenCalledTimes(1)
   })
 
-  it("shows retryable updates soon state for update check failures", async () => {
-    const onUpdateCheck = vi.fn()
-    render(
-      <PanelFooter
-        version="0.0.0"
-        autoUpdateNextAt={null}
-        updateStatus={{ status: "error", message: "Update check failed" }}
-        onUpdateInstall={noop}
-        showAbout={false}
-        onShowAbout={noop}
-        onCloseAbout={noop}
-        onUpdateCheck={onUpdateCheck}
-      />
-    )
-
-    const retryButton = screen.getByRole("button", { name: "Updates soon" })
-    expect(retryButton).toBeTruthy()
-    await userEvent.click(retryButton)
-    expect(onUpdateCheck).toHaveBeenCalledTimes(1)
-  })
-
-  it("shows error state for non-check failures", () => {
+  it("shows the normal version with a retry tooltip on update error", async () => {
+    const retryAt = new Date(2026, 0, 1, 14, 5).getTime()
+    const time = new Date(retryAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
     const { container } = render(
       <PanelFooter
         version="0.0.0"
         autoUpdateNextAt={null}
-        updateStatus={{ status: "error", message: "Download failed" }}
+        updateStatus={{ status: "error", message: "Couldn't check for updates", retryAt }}
         onUpdateInstall={noop}
         {...footerProps}
       />
     )
-    expect(container.textContent).toContain("Update failed")
-    expect(screen.queryByRole("button", { name: "Updates soon" })).toBeNull()
+    const button = screen.getByRole("button", { name: "Pacebar 0.0.0" })
+    expect(button.getAttribute("title")).toBe(`Couldn't check for updates. Retrying at ${time}.`)
+    expect(container.textContent).not.toContain("Updates soon")
+    expect(container.textContent).not.toContain("Update failed")
+  })
+
+  it("opens About when clicking the version after an update error", async () => {
+    const onShowAbout = vi.fn()
+    render(
+      <PanelFooter
+        version="0.0.0"
+        autoUpdateNextAt={null}
+        updateStatus={{ status: "error", message: "Couldn't download the update", retryAt: Date.now() + 60_000 }}
+        onUpdateInstall={noop}
+        {...footerProps}
+        onShowAbout={onShowAbout}
+      />
+    )
+    await userEvent.click(screen.getByRole("button", { name: /Pacebar/ }))
+    expect(onShowAbout).toHaveBeenCalledTimes(1)
   })
 
   it("shows installing state", () => {
@@ -176,17 +175,16 @@ describe("PanelFooter", () => {
           showAbout={showAbout}
           onShowAbout={() => setShowAbout(true)}
           onCloseAbout={() => setShowAbout(false)}
-          onUpdateCheck={noop}
         />
       )
     }
 
     render(<Harness />)
-    await userEvent.click(screen.getByRole("button", { name: /OpenUsage/ }))
-    expect(screen.getByText(/Windows-focused fork of/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: /Pacebar/ }))
+    expect(screen.getByText(/Based on/)).toBeInTheDocument()
 
     // Close via Escape to exercise AboutDialog onClose path.
     await userEvent.keyboard("{Escape}")
-    expect(screen.queryByText(/Windows-focused fork of/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Based on/)).not.toBeInTheDocument()
   })
 })

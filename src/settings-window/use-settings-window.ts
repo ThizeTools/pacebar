@@ -19,7 +19,6 @@ import {
   DEFAULT_MENU_BAR_WIDGET_TONE_MODES,
   DEFAULT_RESET_TIMER_DISPLAY_MODE,
   DEFAULT_START_ON_LOGIN,
-  DEFAULT_STATS_SHORTCUT,
   DEFAULT_THEME_MODE,
   DEFAULT_WIDGET_PROVIDER_IDS,
   DEFAULT_WIDGET_PROVIDER_METRICS,
@@ -32,7 +31,6 @@ import {
   loadPluginSettings,
   loadResetTimerDisplayMode,
   loadStartOnLogin,
-  loadStatsShortcut,
   loadThemeMode,
   loadWidgetProviderIds,
   loadWidgetProviderMetrics,
@@ -52,12 +50,10 @@ import {
   saveMenuBarWidgetToneModes,
   saveResetTimerDisplayMode,
   saveStartOnLogin,
-  saveStatsShortcut,
   saveThemeMode,
   saveWidgetProviderIds,
   saveWidgetProviderMetrics,
   SETTINGS_PLUGINS_CHANGED_EVENT,
-  type GlobalShortcut,
   type PluginSettings,
   type ResetTimerDisplayMode,
   type ThemeMode,
@@ -83,7 +79,6 @@ export function useSettingsWindow() {
   const [pluginSettings, setPluginSettings] = useState<PluginSettings | null>(null)
   const [themeMode, setThemeMode] = useState<ThemeMode>(DEFAULT_THEME_MODE)
   const [resetTimerDisplayMode, setResetTimerDisplayMode] = useState<ResetTimerDisplayMode>(DEFAULT_RESET_TIMER_DISPLAY_MODE)
-  const [statsShortcut, setStatsShortcut] = useState<GlobalShortcut>(DEFAULT_STATS_SHORTCUT)
   const [startOnLogin, setStartOnLogin] = useState<boolean>(DEFAULT_START_ON_LOGIN)
   const [widgetVisible, setWidgetVisible] = useState<boolean>(DEFAULT_WIDGET_VISIBLE)
   const [widgetProviderIds, setWidgetProviderIds] = useState<WidgetProviderIds>(DEFAULT_WIDGET_PROVIDER_IDS)
@@ -109,14 +104,13 @@ export function useSettingsWindow() {
         if (cancelled) return
         setPluginsMeta(meta)
         const [
-          stored, theme, resetTimer, stats,
+          stored, theme, resetTimer,
           login, visible, providers, providerMetrics, backdrop, widgetStyle, widgetColors, widgetTextColors,
           widgetToneModes,
         ] = await Promise.all([
           loadPluginSettings(),
           loadThemeMode(),
           loadResetTimerDisplayMode(),
-          loadStatsShortcut(),
           loadStartOnLogin(),
           loadWidgetVisible(),
           loadWidgetProviderIds(),
@@ -131,7 +125,6 @@ export function useSettingsWindow() {
         setPluginSettings(normalizePluginSettings(stored, meta))
         setThemeMode(theme)
         setResetTimerDisplayMode(resetTimer)
-        setStatsShortcut(stats)
         setStartOnLogin(login)
         setWidgetVisible(visible)
         setWidgetProviderIds(providers)
@@ -201,7 +194,7 @@ export function useSettingsWindow() {
     }
   }, [])
 
-  // Widget visibility can change from the tray, shortcut, or Escape — Rust
+  // Widget visibility can change from the tray or Escape — Rust
   // emits widget:visibility on every change.
   useWidgetVisibilitySync(setWidgetVisible)
 
@@ -259,16 +252,6 @@ export function useSettingsWindow() {
   const handleResetTimerDisplayModeChange = useCallback((value: ResetTimerDisplayMode) => {
     setResetTimerDisplayMode(value)
     void saveResetTimerDisplayMode(value).catch((error) => console.error("Failed to save reset timer:", error))
-  }, [])
-
-  const handleStatsShortcutChange = useCallback((value: GlobalShortcut) => {
-    setStatsShortcut(value)
-    void saveStatsShortcut(value).catch((error) => console.error("Failed to save stats shortcut:", error))
-    if (isTauri()) {
-      void invoke("update_stats_shortcut", { shortcut: value }).catch((error) =>
-        console.error("Failed to update stats shortcut:", error)
-      )
-    }
   }, [])
 
   const handleStartOnLoginChange = useCallback((value: boolean) => {
@@ -379,7 +362,6 @@ export function useSettingsWindow() {
     ready: pluginSettings !== null,
     themeMode,
     resetTimerDisplayMode,
-    statsShortcut,
     startOnLogin,
     widgetVisible,
     widgetProviderIds,
@@ -393,7 +375,6 @@ export function useSettingsWindow() {
     handleReorder,
     handleThemeModeChange,
     handleResetTimerDisplayModeChange,
-    handleStatsShortcutChange,
     handleStartOnLoginChange,
     handleWidgetVisibleChange,
     handleWidgetProviderIdsChange,

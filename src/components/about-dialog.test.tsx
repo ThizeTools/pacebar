@@ -25,9 +25,9 @@ vi.mock("@/hooks/use-changelog", () => ({
 describe("AboutDialog", () => {
   it("renders version, fork note, and credits", () => {
     render(<AboutDialog version="1.2.3" onClose={() => {}} />)
-    expect(screen.getByText("WinUsage")).toBeInTheDocument()
+    expect(screen.getByText("Pacebar")).toBeInTheDocument()
     expect(screen.getByText("v1.2.3")).toBeInTheDocument()
-    expect(screen.getByText(/Windows-focused fork of/)).toBeInTheDocument()
+    expect(screen.getByText(/Based on/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "OpenUsage" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Robin Ebers" })).toBeInTheDocument()
   })
@@ -61,7 +61,7 @@ describe("AboutDialog", () => {
     await userEvent.keyboard("{Escape}")
 
     expect(onClose).not.toHaveBeenCalled()
-    expect(screen.getByText("WinUsage")).toBeInTheDocument()
+    expect(screen.getByText("Pacebar")).toBeInTheDocument()
   })
 
   it("does not close on other keys", async () => {
@@ -80,7 +80,7 @@ describe("AboutDialog", () => {
 
     // Clicking inside the dialog should not close.
     onClose.mockClear()
-    await userEvent.click(screen.getByText("WinUsage"))
+    await userEvent.click(screen.getByText("Pacebar"))
     expect(onClose).not.toHaveBeenCalled()
   })
 

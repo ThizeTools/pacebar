@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   dockToneColor,
   fitText,
@@ -103,6 +103,57 @@ describe("renderDockOverlayPng", () => {
     }
     const png = await renderDockOverlayPng(provider, { colors: {}, toneModes: allColor })
     expect(png).toBeNull()
+  })
+
+  describe("update dot", () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    /** Recording fake of the 2d context: every method is a no-op, `arc` and the fill color at each `fill` are kept. */
+    function fakeCanvas() {
+      const fillStyles: string[] = []
+      const props: Record<string, unknown> = {}
+      const arc = vi.fn()
+      const ctx: CanvasRenderingContext2D = new Proxy(props, {
+        get(target, key: string) {
+          if (key === "arc") return arc
+          if (key === "fill") return () => fillStyles.push(String(target.fillStyle))
+          if (key === "measureText") return (value: string) => ({ width: value.length * 6 })
+          if (key in target) return target[key]
+          return () => ({ addColorStop: () => {} })
+        },
+        set(target, key: string, value) {
+          target[key] = value
+          return true
+        },
+      }) as unknown as CanvasRenderingContext2D
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+        (() => ctx) as unknown as HTMLCanvasElement["getContext"]
+      )
+      vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,QUJD")
+      return { arc, fillStyles }
+    }
+
+    const provider: TaskbarProvider = {
+      id: "claude",
+      items: [{ label: "Session", value: "", tone: "ahead", fraction: 0.2 }],
+    }
+    const base = { colors: {}, toneModes: allColor }
+
+    it("draws an amber dot at the top-right corner of the icon when asked", async () => {
+      const { arc, fillStyles } = fakeCanvas()
+      await renderDockOverlayPng(provider, { ...base, account: { mode: "tag", name: "work" }, updateDot: true })
+      expect(arc).toHaveBeenLastCalledWith(expect.closeTo(106.25), expect.closeTo(33.75), 7, 0, Math.PI * 2)
+      expect(fillStyles.at(-1)).toBe("#FFB020")
+    })
+
+    it("draws no dot by default", async () => {
+      const { arc, fillStyles } = fakeCanvas()
+      await renderDockOverlayPng(provider, base)
+      expect(arc).not.toHaveBeenCalledWith(expect.anything(), expect.anything(), 7, 0, Math.PI * 2)
+      expect(fillStyles).not.toContain("#FFB020")
+    })
   })
 })
 

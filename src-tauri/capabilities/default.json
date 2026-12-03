@@ -29,7 +29,7 @@
     "aptabase:allow-track-event",
     "updater:default",
     "process:allow-restart",
-    "global-shortcut:default",
+    "process:allow-exit",
     "autostart:default",
     "clipboard-manager:allow-write-text",
     "core:menu:default"

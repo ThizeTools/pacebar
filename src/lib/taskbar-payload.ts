@@ -97,7 +97,7 @@ export function buildTaskbarPayload(rows: WidgetRow[]): Omit<TaskbarPayload, "pr
   providers: TaskbarProviderDraft[]
 } {
   const providers: TaskbarProviderDraft[] = []
-  const tooltipLines = ["OpenUsage"]
+  const tooltipLines = ["Pacebar"]
   for (const row of rows) {
     const items = buildItems(row)
     providers.push({ id: row.id, brandColor: row.brandColor, iconUrl: row.iconUrl, items })

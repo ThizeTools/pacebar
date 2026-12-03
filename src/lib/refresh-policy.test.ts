@@ -224,7 +224,7 @@ describe("rateLimitNotice", () => {
   it("names the provider and the retry time", () => {
     const retryAt = new Date(2026, 0, 2, 15, 45).getTime()
     const notice = rateLimitNotice("Claude", retryAt)
-    expect(notice.startsWith("Claude asked OpenUsage to wait. Retrying at ")).toBe(true)
+    expect(notice.startsWith("Claude asked Pacebar to wait. Retrying at ")).toBe(true)
     expect(notice.endsWith(".")).toBe(true)
     expect(notice).toContain("45")
   })

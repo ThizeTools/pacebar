@@ -37,7 +37,12 @@ export type DockOverlayOptions = {
   textColors?: MenuBarWidgetTextColors
   /** Draws the account name too (style + name). */
   account?: { mode: DockOverlayAccountLabel; name: string }
+  /** Draws an amber dot at the icon's top-right corner: a Pacebar update is ready. */
+  updateDot?: boolean
 }
+
+/** Pacebar amber: the update-ready dot. */
+const UPDATE_DOT_COLOR = "#FFB020"
 
 /** Widest an account name may be drawn, in units. */
 const ACCOUNT_NAME_MAX_WIDTH = 112
@@ -269,6 +274,20 @@ function drawNameTag(ctx: Ctx, name: string) {
   drawLabel(ctx, text, left + 7, cy + size * BASELINE_FACTOR, size, NEUTRAL_TONE)
 }
 
+/** Amber dot at the icon's top-right corner (update ready), on a dark ring. Drawn last so it sits above the name tag. */
+function drawUpdateDot(ctx: Ctx) {
+  const cx = SQ.x + SQ.size - 4
+  const cy = SQ.y + 4
+  ctx.fillStyle = "rgba(25,12,14,0.9)"
+  ctx.beginPath()
+  ctx.arc(cx, cy, 9, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = UPDATE_DOT_COLOR
+  ctx.beginPath()
+  ctx.arc(cx, cy, 7, 0, Math.PI * 2)
+  ctx.fill()
+}
+
 /**
  * Renders a provider's Dock overlay to a transparent PNG (base64, no data: prefix) on a DOCK_OVERLAY_CANVAS x
  * DOCK_OVERLAY_CANVAS unit canvas at DOCK_OVERLAY_SCALE px per unit. With `opts.account` the account name is drawn
@@ -294,6 +313,7 @@ export async function renderDockOverlayPng(
   drawPill(ctx, metrics, colors, opts.textColors ?? DEFAULT_TEXT_COLORS, title || undefined)
   if (account?.mode === "initial") drawInitialBadge(ctx, account.name)
   if (account?.mode === "tag") drawNameTag(ctx, account.name)
+  if (opts.updateDot) drawUpdateDot(ctx)
 
   const dataUrl = canvas.toDataURL("image/png")
   const comma = dataUrl.indexOf(",")

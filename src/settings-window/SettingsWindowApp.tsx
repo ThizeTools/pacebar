@@ -23,7 +23,7 @@ export function SettingsWindowApp() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-card text-foreground">
-      <WindowTitleBar title="OpenUsage Settings" />
+      <WindowTitleBar title="Pacebar Settings" />
       <div className="flex-1 overflow-y-auto px-4 dark:bg-muted/30">
         <SettingsPage
           plugins={s.plugins}
@@ -34,8 +34,6 @@ export function SettingsWindowApp() {
           onThemeModeChange={s.handleThemeModeChange}
           resetTimerDisplayMode={s.resetTimerDisplayMode}
           onResetTimerDisplayModeChange={s.handleResetTimerDisplayModeChange}
-          statsShortcut={s.statsShortcut}
-          onStatsShortcutChange={s.handleStatsShortcutChange}
           startOnLogin={s.startOnLogin}
           onStartOnLoginChange={s.handleStartOnLoginChange}
           widgetVisible={s.widgetVisible}

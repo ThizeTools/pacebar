@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const state = vi.hoisted(() => ({
@@ -70,6 +70,7 @@ vi.mock("@/lib/menubar-widget-image", async () => ({
 }))
 
 import { useTaskbarWidgetSync } from "@/hooks/app/use-taskbar-widget-sync"
+import { useAppUiStore } from "@/stores/app-ui-store"
 
 describe("useTaskbarWidgetSync", () => {
   beforeEach(() => {
@@ -88,6 +89,7 @@ describe("useTaskbarWidgetSync", () => {
     state.menuBarAccountLabel = "initial"
     state.claudeAccountCount = 1
     state.overrides = {}
+    useAppUiStore.getState().resetState()
   })
 
   const sentPayload = () => {
@@ -142,6 +144,23 @@ describe("useTaskbarWidgetSync", () => {
     )
     expect(state.dockMock.mock.calls[0]?.[0]).toMatchObject({ id: "claude" })
     expect(state.dockMock.mock.calls[0]).toHaveLength(2)
+  })
+
+  it("draws the update dot on the menu bar widget and the Dock overlays only while an update is ready", async () => {
+    state.mac = true
+    state.dockStyle = "pill"
+    renderHook(() => useTaskbarWidgetSync())
+    await waitFor(() => expect(state.dockMock).toHaveBeenCalled())
+    expect(state.pngMock.mock.calls.at(-1)?.[1].updateDot).toBe(false)
+    expect(state.dockMock.mock.calls.at(-1)?.[1].updateDot).toBe(false)
+
+    act(() => useAppUiStore.getState().setUpdateReady(true))
+    await waitFor(() => expect(state.pngMock.mock.calls.at(-1)?.[1].updateDot).toBe(true))
+    await waitFor(() => expect(state.dockMock.mock.calls.at(-1)?.[1].updateDot).toBe(true))
+
+    act(() => useAppUiStore.getState().setUpdateReady(false))
+    await waitFor(() => expect(state.pngMock.mock.calls.at(-1)?.[1].updateDot).toBe(false))
+    await waitFor(() => expect(state.dockMock.mock.calls.at(-1)?.[1].updateDot).toBe(false))
   })
 
   it("does not render Dock overlays on Windows", async () => {

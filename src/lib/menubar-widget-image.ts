@@ -623,6 +623,21 @@ function drawIcon(
   ctx.drawImage(tile, box.x, box.y, box.size, box.size)
 }
 
+/** Pacebar amber: the update-ready dot. */
+const UPDATE_DOT_COLOR = "#FFB020"
+
+/** Amber dot on the widget's top-left corner (update ready), on a dark ring so it stands apart from the card and the icon. */
+function drawUpdateDot(ctx: CanvasRenderingContext2D) {
+  ctx.fillStyle = "rgba(20,10,12,0.85)"
+  ctx.beginPath()
+  ctx.arc(4.5, 4.5, 4, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = UPDATE_DOT_COLOR
+  ctx.beginPath()
+  ctx.arc(4.5, 4.5, 3, 0, Math.PI * 2)
+  ctx.fill()
+}
+
 /** Options shared by every output of the widget renderer. */
 export type MenuBarRenderOptions = {
   dark: boolean
@@ -635,6 +650,8 @@ export type MenuBarRenderOptions = {
   toneModes?: MenuBarWidgetToneModes
   /** How a Claude account provider shows its account name (providers with an `accountName`); default "initial". */
   accountLabel?: MenuBarAccountLabel
+  /** Draws an amber dot at the widget's top-left corner: a Pacebar update is ready. */
+  updateDot?: boolean
   scale?: number
 }
 
@@ -778,6 +795,8 @@ function renderMenuBarWidgetCanvas(payload: TaskbarPayload, opts: MenuBarRenderO
       ctx.fillText(shape.text, shape.x, shape.baseline)
     }
   }
+
+  if (opts.updateDot) drawUpdateDot(ctx)
 
   return canvas
 }

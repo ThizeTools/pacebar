@@ -18,8 +18,6 @@ export type WidgetProviderIds = string[] | null;
 /** Metric labels shown in the widget, per plugin id (account ids included), in the user's order. */
 export type WidgetProviderMetrics = Record<string, string[]>;
 
-export type GlobalShortcut = string | null;
-
 export const MENU_BAR_WIDGET_STYLES = ["stacked", "compact", "inline", "inline-compact"] as const;
 export type MenuBarWidgetStyle = (typeof MENU_BAR_WIDGET_STYLES)[number];
 
@@ -85,7 +83,6 @@ const RESET_TIMER_DISPLAY_MODE_KEY = "resetTimerDisplayMode";
 const MENUBAR_ICON_STYLE_KEY = "menubarIconStyle";
 const LEGACY_TRAY_ICON_STYLE_KEY = "trayIconStyle";
 const LEGACY_TRAY_SHOW_PERCENTAGE_KEY = "trayShowPercentage";
-const STATS_SHORTCUT_KEY = "statsShortcut";
 const START_ON_LOGIN_KEY = "startOnLogin";
 // New key: the old "widgetVisible" belonged to the floating widget.
 const WIDGET_VISIBLE_KEY = "taskbarWidgetVisible";
@@ -107,7 +104,6 @@ const MENU_BAR_WIDGET_TONE_MODES_KEY = "menuBarWidgetToneModes";
 export const DEFAULT_THEME_MODE: ThemeMode = "system";
 export const DEFAULT_RESET_TIMER_DISPLAY_MODE: ResetTimerDisplayMode = "relative";
 export const DEFAULT_MENUBAR_ICON_STYLE: MenubarIconStyle = "provider";
-export const DEFAULT_STATS_SHORTCUT: GlobalShortcut = null;
 export const DEFAULT_START_ON_LOGIN = false;
 export const DEFAULT_WIDGET_VISIBLE = true;
 export const DEFAULT_WIDGET_PROVIDER_IDS: WidgetProviderIds = null;
@@ -349,22 +345,6 @@ export async function migrateLegacyTraySettings(): Promise<void> {
 export function getEnabledPluginIds(settings: PluginSettings): string[] {
   const disabledSet = new Set(settings.disabled);
   return settings.order.filter((id) => !disabledSet.has(id));
-}
-
-function isGlobalShortcut(value: unknown): value is GlobalShortcut {
-  if (value === null) return true;
-  return typeof value === "string";
-}
-
-export async function loadStatsShortcut(): Promise<GlobalShortcut> {
-  const stored = await store.get<unknown>(STATS_SHORTCUT_KEY);
-  if (isGlobalShortcut(stored)) return stored;
-  return DEFAULT_STATS_SHORTCUT;
-}
-
-export async function saveStatsShortcut(shortcut: GlobalShortcut): Promise<void> {
-  await store.set(STATS_SHORTCUT_KEY, shortcut);
-  await store.save();
 }
 
 export async function loadStartOnLogin(): Promise<boolean> {

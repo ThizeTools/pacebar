@@ -19,14 +19,12 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { GlobalShortcutSection } from "@/components/global-shortcut-section";
 import { AccountsTab } from "@/components/accounts/accounts-tab";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { WidgetMetricsSection } from "@/components/widget-metrics-section";
 import {
   RESET_TIMER_DISPLAY_OPTIONS,
   THEME_OPTIONS,
-  type GlobalShortcut,
   type ResetTimerDisplayMode,
   type ThemeMode,
   type MenuBarWidgetBackdrop,
@@ -118,8 +116,6 @@ interface SettingsPageProps {
   onThemeModeChange: (value: ThemeMode) => void;
   resetTimerDisplayMode: ResetTimerDisplayMode;
   onResetTimerDisplayModeChange: (value: ResetTimerDisplayMode) => void;
-  statsShortcut: GlobalShortcut;
-  onStatsShortcutChange: (value: GlobalShortcut) => void;
   startOnLogin: boolean;
   onStartOnLoginChange: (value: boolean) => void;
   widgetVisible: boolean;
@@ -151,8 +147,6 @@ export function SettingsPage({
   onThemeModeChange,
   resetTimerDisplayMode,
   onResetTimerDisplayModeChange,
-  statsShortcut,
-  onStatsShortcutChange,
   startOnLogin,
   onStartOnLoginChange,
   widgetVisible,
@@ -207,7 +201,6 @@ export function SettingsPage({
         <TabsTrigger value="general">General</TabsTrigger>
         <TabsTrigger value="plugins">Plugins</TabsTrigger>
         <TabsTrigger value="widget">Widget</TabsTrigger>
-        <TabsTrigger value="shortcuts">Shortcuts</TabsTrigger>
       </TabsList>
 
       <TabsContent value="accounts" className="space-y-4">
@@ -218,7 +211,7 @@ export function SettingsPage({
       <section>
         <h3 className="text-lg font-semibold mb-0">Auto Refresh</h3>
         <p className="text-sm text-muted-foreground mb-2">
-          Every 5 minutes. Providers that rate-limit OpenUsage are retried later automatically; use Refresh to update now.
+          Every 5 minutes. Providers that rate-limit Pacebar are retried later automatically; use Refresh to update now.
         </p>
       </section>
       <section>
@@ -288,7 +281,7 @@ export function SettingsPage({
       <section>
         <h3 className="text-lg font-semibold mb-0">Start on Login</h3>
         <p className="text-sm text-muted-foreground mb-2">
-          OpenUsage starts when you sign in
+          Pacebar starts when you sign in
         </p>
         <label className="flex items-center gap-2 text-sm select-none text-foreground">
           <Checkbox
@@ -350,13 +343,6 @@ export function SettingsPage({
         onMenuBarWidgetTextColorsChange={onMenuBarWidgetTextColorsChange}
         menuBarWidgetToneModes={menuBarWidgetToneModes}
         onMenuBarWidgetToneModesChange={onMenuBarWidgetToneModesChange}
-      />
-      </TabsContent>
-
-      <TabsContent value="shortcuts" className="space-y-4">
-      <GlobalShortcutSection
-        globalShortcut={statsShortcut}
-        onGlobalShortcutChange={onStatsShortcutChange}
       />
       </TabsContent>
     </Tabs>

@@ -47,7 +47,7 @@ describe("tray-tooltip", () => {
     ]
 
     it("should show app name when no bars", () => {
-      expect(formatTrayTooltip([], mockMeta)).toBe("OpenUsage")
+      expect(formatTrayTooltip([], mockMeta)).toBe("Pacebar")
     })
 
     it("should list enabled plugins with percentages", () => {
@@ -56,7 +56,7 @@ describe("tray-tooltip", () => {
         { id: "p2", label: "Weekly", fraction: 0.12, usedFraction: 0.12 },
       ]
       const tooltip = formatTrayTooltip(bars, mockMeta)
-      expect(tooltip).toBe("OpenUsage\nPlugin 1: 45%h\nPlugin 2: 12%w")
+      expect(tooltip).toBe("Pacebar\nPlugin 1: 45%h\nPlugin 2: 12%w")
     })
 
     it("should handle missing plugin metadata gracefully", () => {
@@ -65,7 +65,7 @@ describe("tray-tooltip", () => {
         { id: "unknown", label: "Session", fraction: 0.5, usedFraction: 0.5 },
       ]
       const tooltip = formatTrayTooltip(bars, mockMeta)
-      expect(tooltip).toBe("OpenUsage\nPlugin 1: 45%h")
+      expect(tooltip).toBe("Pacebar\nPlugin 1: 45%h")
     })
 
     it("should show --% for missing fractions", () => {
@@ -73,7 +73,7 @@ describe("tray-tooltip", () => {
         { id: "p1", label: "Session", fraction: undefined },
       ]
       const tooltip = formatTrayTooltip(bars, mockMeta)
-      expect(tooltip).toBe("OpenUsage\nPlugin 1: --%h")
+      expect(tooltip).toBe("Pacebar\nPlugin 1: --%h")
     })
 
     it("should group plugin metrics on one compact line", () => {
@@ -83,7 +83,7 @@ describe("tray-tooltip", () => {
         { id: "p2", label: "Monthly", fraction: 0.15, usedFraction: 0.15 },
       ]
       const tooltip = formatTrayTooltip(bars, mockMeta)
-      expect(tooltip).toBe("OpenUsage\nPlugin 1: 42%w - 12%h\nPlugin 2: 15%m")
+      expect(tooltip).toBe("Pacebar\nPlugin 1: 42%w - 12%h\nPlugin 2: 15%m")
     })
 
     it("should keep long native tray tooltips under the Windows limit", () => {

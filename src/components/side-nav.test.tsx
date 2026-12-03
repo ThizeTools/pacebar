@@ -124,6 +124,28 @@ describe("SideNav", () => {
       expect(container.querySelector("nav")!.lastElementChild).toHaveClass("flex-1")
     })
 
+    it("has no Quit button without onQuit", () => {
+      render(<SideNav activeView="home" onViewChange={vi.fn()} plugins={plugins} />)
+      expect(screen.queryByRole("button", { name: "Quit" })).not.toBeInTheDocument()
+    })
+
+    it("calls onQuit when Quit is clicked", async () => {
+      const onQuit = vi.fn()
+      render(<SideNav activeView="home" onViewChange={vi.fn()} plugins={plugins} onQuit={onQuit} />)
+      await userEvent.click(screen.getByRole("button", { name: "Quit" }))
+      expect(onQuit).toHaveBeenCalledTimes(1)
+    })
+
+    it("top: Quit is the last button", () => {
+      render(<SideNav activeView="home" onViewChange={vi.fn()} plugins={plugins} anchor="top" onQuit={vi.fn()} />)
+      expect(order()).toEqual(["Settings", "Plugin 1", "Plugin 2", "Home", "Quit"])
+    })
+
+    it("bottom: Quit is the first button", () => {
+      render(<SideNav activeView="home" onViewChange={vi.fn()} plugins={plugins} anchor="bottom" onQuit={vi.fn()} />)
+      expect(order()).toEqual(["Quit", "Settings", "Plugin 1", "Plugin 2", "Home"])
+    })
+
     it("keeps navigation working when anchored to the top", async () => {
       const onViewChange = vi.fn()
       render(<SideNav activeView="home" onViewChange={onViewChange} plugins={plugins} anchor="top" />)

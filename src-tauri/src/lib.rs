@@ -19,7 +19,7 @@ mod widget;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
 use tauri::Emitter;
@@ -27,10 +27,6 @@ use tauri_plugin_aptabase::EventTracker;
 use tauri_plugin_log::{Target, TargetKind};
 use uuid::Uuid;
 
-#[cfg(desktop)]
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
-
-const STATS_SHORTCUT_STORE_KEY: &str = "statsShortcut";
 const DAILY_ACTIVE_TRACKED_DAY_KEY: &str = "analytics.daily_active_day";
 const DAILY_ACTIVE_EVENT_NAME: &str = "app_started";
 fn probe_worker_count(plugin_count: usize) -> usize {
@@ -123,120 +119,6 @@ fn spawn_daily_active_rollover_tracker(app_handle: tauri::AppHandle) {
             track_daily_active_if_needed(&app_handle);
         }
     });
-}
-
-#[cfg(desktop)]
-fn managed_stats_shortcut_slot() -> &'static Mutex<Option<String>> {
-    static SLOT: OnceLock<Mutex<Option<String>>> = OnceLock::new();
-    SLOT.get_or_init(|| Mutex::new(None))
-}
-
-/// Shortcut handler that toggles the stats popup (main window) when pressed.
-#[cfg(desktop)]
-fn handle_stats_shortcut(
-    app: &tauri::AppHandle,
-    event: tauri_plugin_global_shortcut::ShortcutEvent,
-) {
-    if event.state == ShortcutState::Pressed {
-        log::debug!("Stats shortcut triggered");
-        panel::toggle_panel(app);
-    }
-}
-
-/// Registers/unregisters a managed global shortcut, keeping `slot` in sync with
-/// the actual registration. Passing `None` disables it.
-#[cfg(desktop)]
-fn apply_managed_shortcut(
-    app_handle: &tauri::AppHandle,
-    slot: &'static Mutex<Option<String>>,
-    shortcut: Option<String>,
-    handler: fn(&tauri::AppHandle, tauri_plugin_global_shortcut::ShortcutEvent),
-) -> Result<(), String> {
-    let global_shortcut = app_handle.global_shortcut();
-    let normalized_shortcut = shortcut.and_then(|value| {
-        let trimmed = value.trim().to_string();
-        if trimmed.is_empty() {
-            None
-        } else {
-            Some(trimmed)
-        }
-    });
-    let mut managed_shortcut = slot
-        .lock()
-        .map_err(|e| format!("failed to lock managed shortcut state: {}", e))?;
-
-    if *managed_shortcut == normalized_shortcut {
-        log::debug!("Global shortcut unchanged");
-        return Ok(());
-    }
-
-    let previous_shortcut = managed_shortcut.clone();
-    if let Some(existing) = previous_shortcut.as_deref() {
-        match global_shortcut.unregister(existing) {
-            Ok(()) => {
-                *managed_shortcut = None;
-            }
-            Err(e) => {
-                log::warn!(
-                    "Failed to unregister existing shortcut '{}': {}",
-                    existing,
-                    e
-                );
-            }
-        }
-    }
-
-    if let Some(shortcut) = normalized_shortcut {
-        log::info!("Registering global shortcut: {}", shortcut);
-        global_shortcut
-            .on_shortcut(shortcut.as_str(), move |app, _shortcut, event| {
-                handler(app, event);
-            })
-            .map_err(|e| format!("Failed to register shortcut '{}': {}", shortcut, e))?;
-        *managed_shortcut = Some(shortcut);
-    } else {
-        log::info!("Global shortcut disabled");
-        *managed_shortcut = None;
-    }
-
-    Ok(())
-}
-
-/// Registers a stored shortcut at startup, recording it in `slot`.
-#[cfg(desktop)]
-fn register_initial_shortcut(
-    app_handle: &tauri::AppHandle,
-    store_key: &str,
-    slot: &'static Mutex<Option<String>>,
-    handler: fn(&tauri::AppHandle, tauri_plugin_global_shortcut::ShortcutEvent),
-) {
-    use tauri_plugin_store::StoreExt;
-
-    let Ok(store) = app_handle.store("settings.json") else {
-        return;
-    };
-    let Some(shortcut) = store
-        .get(store_key)
-        .and_then(|value| value.as_str().map(|s| s.trim().to_string()))
-        .filter(|s| !s.is_empty())
-    else {
-        return;
-    };
-
-    log::info!("Registering initial global shortcut: {}", shortcut);
-    if let Err(e) =
-        app_handle
-            .global_shortcut()
-            .on_shortcut(shortcut.as_str(), move |app, _shortcut, event| {
-                handler(app, event);
-            })
-    {
-        log::warn!("Failed to register initial global shortcut: {}", e);
-    } else if let Ok(mut managed_shortcut) = slot.lock() {
-        *managed_shortcut = Some(shortcut);
-    } else {
-        log::warn!("Failed to store managed shortcut in memory");
-    }
 }
 
 pub struct AppState {
@@ -493,21 +375,6 @@ fn get_log_path(app_handle: tauri::AppHandle) -> Result<String, String> {
     log_path::for_app(&app_handle).map(|path| path.to_string_lossy().to_string())
 }
 
-/// Update the shortcut that toggles the stats popup. `null` disables it.
-#[cfg(desktop)]
-#[tauri::command]
-fn update_stats_shortcut(
-    app_handle: tauri::AppHandle,
-    shortcut: Option<String>,
-) -> Result<(), String> {
-    apply_managed_shortcut(
-        &app_handle,
-        managed_stats_shortcut_slot(),
-        shortcut,
-        handle_stats_shortcut,
-    )
-}
-
 /// Shows (or reveals) the dedicated Settings window.
 #[tauri::command]
 fn open_settings_window(app_handle: tauri::AppHandle) {
@@ -623,7 +490,6 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             init_panel,
@@ -647,8 +513,7 @@ pub fn run() {
             start_probe_batch,
             list_plugins,
             get_cached_probe_outputs,
-            get_log_path,
-            update_stats_shortcut
+            get_log_path
         ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
@@ -666,7 +531,7 @@ pub fn run() {
             use tauri::Manager;
 
             let version = app.package_info().version.to_string();
-            log::info!("OpenUsage v{} starting", version);
+            log::info!("Pacebar v{} starting", version);
 
             // Load config early (lazy init via OnceLock, zero-cost after)
             let _proxy = config::get_resolved_proxy();
@@ -710,17 +575,6 @@ pub fn run() {
 
             app.handle()
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
-
-            // Register the global shortcut (toggles the stats panel) from stored settings.
-            #[cfg(desktop)]
-            {
-                register_initial_shortcut(
-                    app.handle(),
-                    STATS_SHORTCUT_STORE_KEY,
-                    managed_stats_shortcut_slot(),
-                    handle_stats_shortcut,
-                );
-            }
 
             // Keep the Settings window alive across closes: hide instead of destroy.
             if let Some(settings) = app.get_webview_window(settings_window::SETTINGS_LABEL) {
@@ -812,6 +666,17 @@ mod tests {
         .assume_utc();
 
         assert_eq!(seconds_until_next_utc_day(now), 10);
+    }
+
+    /// macOS WebKit suspends a hidden panel's page after a few minutes, which stops the
+    /// 5-minute auto-refresh timer until the panel is shown again.
+    #[test]
+    fn main_panel_keeps_running_while_hidden() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let main = &conf["app"]["windows"][0];
+        assert_eq!(main["label"], "main");
+        assert_eq!(main["backgroundThrottling"], "disabled");
     }
 
     #[test]

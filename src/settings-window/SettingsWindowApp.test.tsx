@@ -21,8 +21,6 @@ const state = vi.hoisted(() => ({
   saveThemeModeMock: vi.fn(),
   loadResetTimerDisplayModeMock: vi.fn(),
   saveResetTimerDisplayModeMock: vi.fn(),
-  loadStatsShortcutMock: vi.fn(),
-  saveStatsShortcutMock: vi.fn(),
   loadStartOnLoginMock: vi.fn(),
   saveStartOnLoginMock: vi.fn(),
   loadWidgetVisibleMock: vi.fn(),
@@ -132,8 +130,6 @@ vi.mock("@/lib/settings", async () => {
     saveThemeMode: state.saveThemeModeMock,
     loadResetTimerDisplayMode: state.loadResetTimerDisplayModeMock,
     saveResetTimerDisplayMode: state.saveResetTimerDisplayModeMock,
-    loadStatsShortcut: state.loadStatsShortcutMock,
-    saveStatsShortcut: state.saveStatsShortcutMock,
     loadStartOnLogin: state.loadStartOnLoginMock,
     saveStartOnLogin: state.saveStartOnLoginMock,
     loadWidgetVisible: state.loadWidgetVisibleMock,
@@ -156,7 +152,7 @@ vi.mock("@/lib/settings", async () => {
 
 import { SettingsWindowApp } from "@/settings-window/SettingsWindowApp"
 
-const openTab = (name: "General" | "Plugins" | "Widget" | "Shortcuts") =>
+const openTab = (name: "General" | "Plugins" | "Widget") =>
   userEvent.click(screen.getByRole("tab", { name }))
 
 describe("SettingsWindowApp", () => {
@@ -179,8 +175,6 @@ describe("SettingsWindowApp", () => {
     state.saveThemeModeMock.mockReset()
     state.loadResetTimerDisplayModeMock.mockReset()
     state.saveResetTimerDisplayModeMock.mockReset()
-    state.loadStatsShortcutMock.mockReset()
-    state.saveStatsShortcutMock.mockReset()
     state.loadStartOnLoginMock.mockReset()
     state.saveStartOnLoginMock.mockReset()
     state.loadWidgetVisibleMock.mockReset()
@@ -205,7 +199,6 @@ describe("SettingsWindowApp", () => {
     state.savePluginSettingsMock.mockResolvedValue(undefined)
     state.saveThemeModeMock.mockResolvedValue(undefined)
     state.saveResetTimerDisplayModeMock.mockResolvedValue(undefined)
-    state.saveStatsShortcutMock.mockResolvedValue(undefined)
     state.saveStartOnLoginMock.mockResolvedValue(undefined)
     state.saveWidgetProviderIdsMock.mockResolvedValue(undefined)
     state.saveWidgetProviderMetricsMock.mockResolvedValue(undefined)
@@ -218,7 +211,6 @@ describe("SettingsWindowApp", () => {
     state.loadPluginSettingsMock.mockResolvedValue({ order: ["a", "b"], disabled: [] })
     state.loadThemeModeMock.mockResolvedValue("system")
     state.loadResetTimerDisplayModeMock.mockResolvedValue("relative")
-    state.loadStatsShortcutMock.mockResolvedValue(null)
     state.loadStartOnLoginMock.mockResolvedValue(false)
     state.loadWidgetVisibleMock.mockResolvedValue(false)
     state.loadWidgetProviderIdsMock.mockResolvedValue(null)
@@ -250,7 +242,7 @@ describe("SettingsWindowApp", () => {
 
   it("renders the title bar and key section headings", async () => {
     render(<SettingsWindowApp />)
-    expect(await screen.findByText("OpenUsage Settings")).toBeInTheDocument()
+    expect(await screen.findByText("Pacebar Settings")).toBeInTheDocument()
     expect(await screen.findByText("Reset Timers")).toBeInTheDocument()
     expect(screen.queryByText("Usage Mode")).not.toBeInTheDocument()
     await openTab("Widget")
@@ -320,14 +312,6 @@ describe("SettingsWindowApp", () => {
     // Alpha's default selection is its only progress metric, Weekly.
     await userEvent.click(await screen.findByLabelText("Weekly"))
     expect(state.saveWidgetProviderMetricsMock).toHaveBeenCalledWith({ a: [] })
-  })
-
-  it("renders the global shortcut section", async () => {
-    render(<SettingsWindowApp />)
-    await screen.findByRole("tab", { name: "Shortcuts" })
-    await openTab("Shortcuts")
-    expect(await screen.findByText("Global Shortcut")).toBeInTheDocument()
-    expect(await screen.findByText("Show or hide the stats panel from anywhere")).toBeInTheDocument()
   })
 
   it("invokes set_widget_visible when toggling the taskbar widget", async () => {

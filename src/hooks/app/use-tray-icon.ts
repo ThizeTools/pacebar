@@ -93,13 +93,13 @@ export function useTrayIcon({
 
       const currentSettings = pluginSettingsRef.current
       if (!currentSettings) {
-        updateStaticTray("OpenUsage")
+        updateStaticTray("Pacebar")
         return
       }
 
       const enabledPluginIds = getEnabledPluginIds(currentSettings)
       if (enabledPluginIds.length === 0) {
-        updateStaticTray("OpenUsage")
+        updateStaticTray("Pacebar")
         return
       }
 

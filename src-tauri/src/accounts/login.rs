@@ -330,8 +330,8 @@ fn wait_for_callback(listener: &TcpListener, path: &str, state: &str, cancel: &A
         }
         let query: Map<String, Value> = url.query_pairs().map(|(k, v)| (k.into_owned(), Value::from(v.into_owned()))).collect();
         let ok = query.contains_key("code") && query.get("state").and_then(Value::as_str) == Some(state);
-        let message = if ok { "Signed in. You can close this tab and return to OpenUsage." } else { "Sign-in failed. Return to OpenUsage and try again." };
-        let html = format!("<!doctype html><meta charset=utf-8><title>OpenUsage</title><body style=\"font-family:system-ui;padding:40px\">{message}</body>");
+        let message = if ok { "Signed in. You can close this tab and return to Pacebar." } else { "Sign-in failed. Return to Pacebar and try again." };
+        let html = format!("<!doctype html><meta charset=utf-8><title>Pacebar</title><body style=\"font-family:system-ui;padding:40px\">{message}</body>");
         let _ = stream.write_all(
             format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}", html.len()).as_bytes(),
         );

@@ -43,3 +43,6 @@ src-tauri/resources/bundled_plugins/*
 !src-tauri/resources/bundled_plugins/.gitkeep
 src-tauri/resources/openusage-tray-percent-helper.exe
 src-tauri/binaries/
+
+scripts/readme-shots/.icons/
+scripts/readme-shots/.wallpapers/

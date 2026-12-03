@@ -151,8 +151,8 @@ export function selectProvidersToProbe(
   )
 }
 
-/** Message under a rate-limited provider's card, e.g. "Claude asked OpenUsage to wait. Retrying at 3:45 PM." */
+/** Message under a rate-limited provider's card, e.g. "Claude asked Pacebar to wait. Retrying at 3:45 PM." */
 export function rateLimitNotice(displayName: string, retryAt: number): string {
   const time = new Date(retryAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-  return `${displayName} asked OpenUsage to wait. Retrying at ${time}.`
+  return `${displayName} asked Pacebar to wait. Retrying at ${time}.`
 }

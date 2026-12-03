@@ -1,139 +1,166 @@
-# Track all your AI coding subscriptions in one place
+<p align="center"><img src="public/icon.png" width="80" alt="Pacebar icon"></p>
 
-See your usage at a glance from your menu bar. No digging through dashboards.
+<h1 align="center">Pacebar</h1>
 
-![OpenUsage Screenshot](screenshot.png)
+<p align="center">Are you on pace with your AI coding limits? See it in the macOS menu bar, the Dock and the Windows taskbar.</p>
 
-## Download
+Pacebar shows how much of each AI plan you've used next to how much you should have used by now. Run several
+Claude accounts side by side and see at a glance which one still has room.
 
-[**Download the latest release**](https://github.com/robinebers/openusage/releases/latest) (macOS, Apple Silicon & Intel)
+> Pacebar is a fork of [OpenUsage](https://github.com/robinebers/openusage) by Robin Ebers. It is not the
+> official OpenUsage and is not affiliated with or endorsed by it.
 
-The app auto-updates. Install once and you're set.
+| | Light | Dark |
+| --- | --- | --- |
+| **Menu bar** | <img src="assets/readme/menubar-light.jpg" alt="Pacebar menu bar widget and panel in light mode, with two Claude accounts and ChatGPT" width="400"> | <img src="assets/readme/menubar-dark.jpg" alt="Pacebar menu bar widget and panel in dark mode, with two Claude accounts and ChatGPT" width="400"> |
+| **Dock** | <img src="assets/readme/dock-light.jpg" alt="Pacebar usage drawn on the Dock icons of two Claude accounts and OpenCode, light mode" width="400"> | <img src="assets/readme/dock-dark.jpg" alt="Pacebar usage drawn on the Dock icons of two Claude accounts and OpenCode, dark mode" width="400"> |
+| **Windows** | <img src="assets/readme/windows-light.jpg" alt="Pacebar taskbar widget and panel on Windows, light mode" width="400"> | <img src="assets/readme/windows-dark.jpg" alt="Pacebar taskbar widget and panel on Windows, dark mode" width="400"> |
 
-## What It Does
+## Several Claude accounts at once
 
-OpenUsage lives in your menu bar and shows you how much of your AI coding subscriptions you've used. Progress bars, badges, and clear labels. No mental math required.
+Work and personal, or one per client: add every Claude account you have and use them all at the same time.
 
-- **One glance.** All your AI tools, one panel.
-- **Always up-to-date.** Refreshes automatically on a schedule you pick.
-- **Sign in inside the app.** Add accounts in Settings → Accounts (browser sign-in, device code or API key). Several accounts per provider. No CLI files needed.
-- **Taskbar widget.** Usage lives right on the Windows taskbar, next to the clock: one icon per provider with Session / Weekly as used/expected, colored by pace. Hover for details, click for the stats panel, right-click for options. Same customization as the macOS menu bar widget in Settings: layout styles, background, text and pace colors, providers and metrics.
-- **Dock overlay (macOS).** Usage drawn right on each provider's app icon in the Dock (Claude, Codex, Cursor, OpenCode, Kiro), one line per metric as used/expected. Follows the icon when apps open or quit. Needs Accessibility permission.
-- **Pace thresholds and per-surface overrides.** Choose when usage counts as Healthy, Close to limit or Over pace; the Dock and the menu bar can each use their own providers and colors.
-- **Global shortcuts.** Separate customizable shortcuts to toggle the stats popup and the taskbar widget from anywhere.
-- **Dedicated Settings window.** Settings open in their own resizable window with custom Windows controls; the tray popup stays focused on your usage.
-- **Lightweight.** Opens instantly, stays out of your way.
-- **Plugin-based.** New providers get added without updating the whole app.
-- **[Local HTTP API](docs/local-http-api.md).** Other apps can read your usage data from `127.0.0.1:6736`.
-- **[Proxy support](docs/proxy.md).** Route provider HTTP requests through a SOCKS5 or HTTP proxy.
+- **Each account on its own.** Its own card with usage, pace and reset times.
+- **Its own Claude Desktop.** The Claude Desktop button opens that account in its own Claude Desktop window, so
+  two accounts run side by side.
+- **Its own Dock icon.** Each account's Claude Desktop icon shows that account's usage and name.
+- **Easy to tell apart.** With two or more accounts, the menu bar widget and the Dock mark each one with its
+  initial, a tag or its name.
+
+## Pace, not just a percentage
+
+`61/70` means you've used 61% of the limit, while an even pace through the window would put you at 70% by now.
+The color says where you stand. By default:
+
+- **Green:** used is up to 80% of expected.
+- **Yellow:** used is between 80% and 100% of expected.
+- **Red:** used is above expected, so you'll run out before it resets.
+
+You can move both thresholds.
+
+## Installation
+
+Download the latest release from the [releases page](https://github.com/ThizeTools/pacebar/releases/latest):
+
+- **macOS:** the `.dmg` for Apple Silicon (`aarch64`) or Intel (`x64`).
+- **Windows:** the `x64-setup.exe` installer or the `.msi`.
+
+Pacebar updates itself. It checks every 15 minutes and downloads new versions in the background. When one is
+ready, the panel shows "Pacebar x.y.z is ready" with a Restart button, and an amber dot appears on the menu bar
+widget and the Dock icons.
+
+## Features
+
+- **Menu bar widget (macOS).** Every provider's usage as used/expected, colored by pace. Pick the layout,
+  background, colors, providers and metrics.
+- **Taskbar widget (Windows).** The same widget next to the clock. Hover for details, click for the panel,
+  right-click for options.
+- **Dock overlay (macOS).** Usage drawn on each provider's app icon: Claude, Codex, Cursor, OpenCode and Kiro.
+  Needs Accessibility permission.
+- **Per-surface settings.** The menu bar and the Dock can each show their own providers and colors.
+- **Sign in inside the app.** Add accounts in Settings → Accounts with browser sign-in, device code or API key.
+  No CLI files needed.
+- **One click.** The menu bar or tray icon opens the panel. The power button in the panel quits.
+- **[Local HTTP API](docs/local-http-api.md).** Other apps can read your usage from `127.0.0.1:6736`.
+- **[Proxy support](docs/proxy.md).** Route provider requests through a SOCKS5 or HTTP proxy.
 
 ## Supported Providers
 
 Sign in from Settings → Accounts:
 
-- [**Amp**](docs/providers/amp.md) / agent usage, Amp Free, Orb hours, credits (device code)
-- [**Antigravity**](docs/providers/antigravity.md) / Gemini, Claude and Argon windows (Google sign-in)
-- [**ChatGPT / Codex**](docs/providers/codex.md) / session, weekly, Spark, extra usage (browser sign-in)
-- [**Claude**](docs/providers/claude.md) / session, weekly, Sonnet, Fable, extra usage (browser sign-in)
-- [**Copilot**](docs/providers/copilot.md) / credits, chat, completions (GitHub device code)
-- [**Copilot Org**](docs/providers/copilot-org.md) / organization credits and spend (token)
-- [**Cursor**](docs/providers/cursor.md) / total usage, Cursor/other models, extra usage, credits (browser sign-in)
-- [**Devin**](docs/providers/devin.md) / daily, weekly, extra usage (browser sign-in)
-- [**Grok**](docs/providers/grok.md) / weekly, pay-as-you-go (device code)
-- [**Muse Code**](docs/providers/muse.md) / session, weekly (device code)
-- [**Ollama**](docs/providers/ollama.md) / session, weekly, monthly, credits, history (API key)
-- [**OpenCode**](docs/providers/opencode-go.md) / session, weekly, monthly (device code)
-- [**OpenRouter**](docs/providers/openrouter.md) / balance, spend history, key limits (API key)
-- [**Z.ai**](docs/providers/zai.md) / session, weekly, web searches (API key)
+- **[Claude](docs/providers/claude.md)**: session, weekly, Sonnet, Fable, extra usage
+- **[ChatGPT / Codex](docs/providers/codex.md)**: session, weekly, Spark, extra usage
+- **[Cursor](docs/providers/cursor.md)**: total usage, Cursor and other models, extra usage, credits
+- **[Amp](docs/providers/amp.md)**: agent usage, Amp Free, Orb hours, credits
+- **[Antigravity](docs/providers/antigravity.md)**: Gemini, Claude and Argon windows
+- **[Copilot](docs/providers/copilot.md)**: credits, chat, completions
+- **[Copilot Org](docs/providers/copilot-org.md)**: organization credits and spend
+- **[Devin](docs/providers/devin.md)**: daily, weekly, extra usage
+- **[Grok](docs/providers/grok.md)**: weekly, pay-as-you-go
+- **[Muse Code](docs/providers/muse.md)**: session, weekly
+- **[Ollama](docs/providers/ollama.md)**: session, weekly, monthly, credits, history
+- **[OpenCode](docs/providers/opencode-go.md)**: session, weekly, monthly
+- **[OpenRouter](docs/providers/openrouter.md)**: balance, spend history, key limits
+- **[Z.ai](docs/providers/zai.md)**: session, weekly, web searches
 
-Read from local files (enable in Settings → Plugins):
+Read from local files (turn on in Settings → Plugins):
 
-- [**Factory / Droid**](docs/providers/factory.md) / standard, premium tokens
-- [**JetBrains AI Assistant**](docs/providers/jetbrains-ai-assistant.md) / quota, remaining
-- [**Kiro**](docs/providers/kiro.md) / credits, bonus credits, overages
-- [**Kimi Code**](docs/providers/kimi.md) / session, weekly
-- [**MiniMax**](docs/providers/minimax.md) / coding plan session
-- [**Synthetic**](docs/providers/synthetic.md) / rate limits, subscription
+- **[Factory / Droid](docs/providers/factory.md)**: standard and premium tokens
+- **[JetBrains AI Assistant](docs/providers/jetbrains-ai-assistant.md)**: quota, remaining
+- **[Kiro](docs/providers/kiro.md)**: credits, bonus credits, overages
+- **[Kimi Code](docs/providers/kimi.md)**: session, weekly
+- **[MiniMax](docs/providers/minimax.md)**: coding plan session
+- **[Perplexity](docs/providers/perplexity.md)**: API balance and usage, from the Perplexity macOS app
+- **[Synthetic](docs/providers/synthetic.md)**: rate limits, subscription
 
-Community contributions welcome.
+Missing a provider? [Open an issue](https://github.com/ThizeTools/pacebar/issues/new).
 
-Want a provider that's not listed? [Open an issue.](https://github.com/robinebers/openusage/issues/new)
+## Documentation
 
-## Open Source, Community Driven
-
-OpenUsage is built by its users. Hundreds of people use it daily, and the project grows through community contributions: new providers, bug fixes, and ideas.
-
-I maintain the project as a guide and quality gatekeeper, but this is your app as much as mine. If something is missing or broken, the best way to get it fixed is to contribute by opening an issue, or submitting a PR.
-
-Plugins are currently bundled as we build our the API, but soon will be made flexible so you can build and load their own.
-
-<a href="https://www.star-history.com/?repos=robinebers%2Fopenusage&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=robinebers/openusage&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=robinebers/openusage&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=robinebers/openusage&type=date&legend=top-left" />
- </picture>
-</a>
-
-### How to Contribute
-
-- **Add a provider.** Each one is just a plugin. See the [Plugin API](docs/plugins/api.md).
-- **Fix a bug.** PRs welcome. Provide before/after screenshots.
-- **Request a feature.** [Open an issue](https://github.com/robinebers/openusage/issues/new) and make your case.
-
-Keep it simple. No feature creep, no AI-generated commit messages, test your changes.
-
-## Built Entirely with AI
-
-Not a single line of code in this project was read or written by hand. 100% AI-generated, AI-reviewed, AI-shipped — using [Cursor](https://cursor.com), [Claude Code](https://docs.anthropic.com/en/docs/claude-code), and [Codex CLI](https://github.com/openai/codex).
-
-OpenUsage is a real-world example of what I teach in the [AI Builder's Blueprint](https://itsbyrob.in/EBDqgJ6) — a proven process for building and shipping software with AI, no coding background required.
-
-## Sponsors
-
-OpenUsage is supported by our sponsors. Become a sponsor to get your logo here and on [openusage.ai](https://openusage.ai).
-
-[Become a Sponsor](https://github.com/sponsors/robinebers)
-
-<!-- Add sponsor logos here -->
+- [Providers](docs/providers/)
+- [Plugin API](docs/plugins/api.md), [plugin schema](docs/plugins/schema.md) and
+  [sign-in plugins](docs/plugins/accounts.md)
+- [Local HTTP API](docs/local-http-api.md)
+- [Proxy](docs/proxy.md)
+- [Capturing logs for a bug report](docs/capture-logs.md)
+- [Releasing and auto-update](docs/releasing.md)
 
 ## Credits
 
-Inspired by [CodexBar](https://github.com/steipete/CodexBar) by [@steipete](https://github.com/steipete). Same idea, very different approach.
+Pacebar is built on [OpenUsage](https://github.com/robinebers/openusage) by
+[Robin Ebers](https://github.com/robinebers) and its contributors. OpenUsage was inspired by
+[CodexBar](https://github.com/steipete/CodexBar) by [@steipete](https://github.com/steipete).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), with Robin Ebers' original copyright kept. The OpenUsage name and logo are trademarks of Robin
+Ebers ([TRADEMARK.md](TRADEMARK.md)) and are not used by Pacebar.
 
 ---
 
 <details>
 <summary><strong>Build from source</strong></summary>
 
-> **Warning**: The `main` branch may not be stable. It is merged directly without staging, so users are advised to use tagged versions for stable builds. Tagged versions are fully tested while `main` may contain unreleased features.
+Bun, Vite + React, Tauri v2 and Rust.
 
-### Stack
-
-- Bun
-- Vite + React
-- Tauri v2
-- Rust
-
-### Windows local build
-
-Windows releases are not published automatically yet, but you can build locally from source:
-
-```powershell
+```sh
 bun install
 bun run bundle:plugins
-bun run build
 bun tauri build
 ```
 
-For release builds with `.env` signing variables loaded:
+- **Windows release build** with the signing variables from `.env`: `bun run build:release`.
+- **macOS local install:** `sh scripts/install-mac-local.sh` builds, signs with a local self-signed certificate
+  and installs `/Applications/Pacebar.app`. Set `OPENUSAGE_SIGNING_IDENTITY` to your own certificate's name or
+  SHA-1.
+- **README screenshots:** `sh scripts/readme-shots/capture.sh` renders the pictures in `assets/readme/` from the
+  real UI with made-up accounts.
 
-```powershell
-bun run build:release
+Account tokens are encrypted with DPAPI on Windows and protected by a Keychain master key on macOS.
+
+</details>
+
+<details>
+<summary><strong>Releasing</strong></summary>
+
+```sh
+bun scripts/release.mjs 1.4.0   # bumps package.json, tauri.conf.json, Cargo.toml and Cargo.lock
+git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
+git commit -m "Release 1.4.0" && git tag v1.4.0
+git push && git push origin v1.4.0
 ```
 
-The app uses the Windows tray and a native taskbar widget. Account tokens are encrypted with Windows DPAPI in the app data folder (`accounts/`).
+The tag runs the Publish workflow, which builds Windows, macOS Apple Silicon and macOS Intel, signs the update
+files and publishes the GitHub release with `latest.json`. Setup and secrets are in
+[docs/releasing.md](docs/releasing.md).
+
+</details>
+
+<details>
+<summary><strong>Contributing</strong></summary>
+
+Issues and pull requests are welcome. Include before and after screenshots for visual changes. Each provider is a
+plugin: see the [Plugin API](docs/plugins/api.md). If a fix is not specific to Pacebar, for example a provider's
+API changed, consider sending it to [OpenUsage](https://github.com/robinebers/openusage) too.
+
+</details>

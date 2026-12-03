@@ -105,7 +105,7 @@ unsafe fn run() {
         InitCommonControlsEx(&icc);
         register_class(&host_class, Some(host_proc));
         register_class(&widget_class, Some(widget_proc));
-        let title = wide_z("OpenUsage Taskbar");
+        let title = wide_z("Pacebar Taskbar");
         let host = CreateWindowExW(
             WS_EX_TOOLWINDOW, host_class.as_ptr(), title.as_ptr(), WS_POPUP,
             0, 0, 0, 0, null_mut(), null_mut(), GetModuleHandleW(null()), null(),
@@ -272,7 +272,7 @@ unsafe fn create() {
             WS_EX_TOPMOST, wide_z("tooltips_class32").as_ptr(), null(), WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX,
             CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, host, null_mut(), hinst, null(),
         );
-        let mut tip_text = wide_z("OpenUsage");
+        let mut tip_text = wide_z("Pacebar");
         if !tooltip.is_null() {
             let mut ti = tool_info(host, widget, &mut tip_text);
             SendMessageW(tooltip, TTM_ADDTOOLW, 0, &mut ti as *mut _ as LPARAM);
@@ -371,7 +371,7 @@ unsafe fn repaint() {
         paint::present(w.widget, &frame);
         w.size = (frame.w, frame.h);
 
-        let tip = payload.map(|p| p.tooltip).filter(|t| !t.is_empty()).unwrap_or_else(|| "OpenUsage".into());
+        let tip = payload.map(|p| p.tooltip).filter(|t| !t.is_empty()).unwrap_or_else(|| "Pacebar".into());
         let tip_text = wide_z(&tip);
         if tip_text != w.tip_text && !w.tooltip.is_null() {
             w.tip_text = tip_text;

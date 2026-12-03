@@ -61,6 +61,7 @@ import {
   type TaskbarPayload,
   type TaskbarProvider,
 } from "@/lib/taskbar-payload"
+import { useAppUiStore } from "@/stores/app-ui-store"
 
 const SETTINGS_STORE_PATH = "settings.json"
 
@@ -97,6 +98,7 @@ async function renderDockOverlays(
 export function useTaskbarWidgetSync(): void {
   const { rowsFor, claudeAccountCount } = useWidgetRows()
   const showAccountNames = claudeAccountCount >= 2
+  const updateReady = useAppUiStore((state) => state.updateReady)
   const lastSentKeyRef = useRef<string | null>(null)
   const dark = useMenuBarDark()
   const [backdrop, setBackdrop] = useState<MenuBarWidgetBackdrop>(DEFAULT_MENU_BAR_WIDGET_BACKDROP)
@@ -230,7 +232,7 @@ export function useTaskbarWidgetSync(): void {
     const menuBarColors = effectiveColors(global, menuBarOverrides)
     const dockColors = effectiveColors(global, dockOverrides)
     const draftKey = rendered
-      ? `${JSON.stringify(draft)}|${dark ? "dark" : "light"}|${JSON.stringify(backdrop)}|${style}|${menuBarAccountLabel}|${JSON.stringify(menuBarColors)}|${dockStyle}|${dockAccountLabel}|${showAccountNames}|${JSON.stringify(dockDraft)}|${JSON.stringify(dockColors)}`
+      ? `${JSON.stringify(draft)}|${dark ? "dark" : "light"}|${JSON.stringify(backdrop)}|${style}|${menuBarAccountLabel}|${JSON.stringify(menuBarColors)}|${dockStyle}|${dockAccountLabel}|${showAccountNames}|${JSON.stringify(dockDraft)}|${JSON.stringify(dockColors)}|${updateReady}`
       : JSON.stringify(draft)
     if (draftKey === lastSentKeyRef.current) return
 
@@ -246,7 +248,7 @@ export function useTaskbarWidgetSync(): void {
 
       const payload: TaskbarPayload = { providers, tooltip: draft.tooltip }
       if (rendered) {
-        const appearance = { dark, backdrop, style, accountLabel: menuBarAccountLabel, ...menuBarColors }
+        const appearance = { dark, backdrop, style, accountLabel: menuBarAccountLabel, ...menuBarColors, updateDot: updateReady }
         try {
           if (mac) {
             payload.menuBarImage = await renderMenuBarWidgetPng(payload, appearance)
@@ -275,7 +277,7 @@ export function useTaskbarWidgetSync(): void {
           payload.dockOverlays = await renderDockOverlays(
             dockProviders,
             dockStyle,
-            dockColors,
+            { ...dockColors, updateDot: updateReady },
             dockAccountLabel,
             dockNames,
             showAccountNames
@@ -297,5 +299,5 @@ export function useTaskbarWidgetSync(): void {
     return () => {
       cancelled = true
     }
-  }, [rowsFor, dark, backdrop, style, menuBarAccountLabel, colors, textColors, toneModes, dockStyle, dockAccountLabel, showAccountNames, menuBarOverrides, dockOverrides])
+  }, [rowsFor, dark, backdrop, style, menuBarAccountLabel, colors, textColors, toneModes, dockStyle, dockAccountLabel, showAccountNames, menuBarOverrides, dockOverrides, updateReady])
 }
