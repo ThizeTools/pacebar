@@ -1,30 +1,14 @@
-import { useState } from "react";
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
+import { useState, type ComponentType, type KeyboardEvent } from "react";
+import { Dock, Info, ListChecks, Palette, PanelTop, Plug, Search, SlidersHorizontal, Users } from "lucide-react";
 import { AccountsTab } from "@/components/accounts/accounts-tab";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { WidgetMetricsSection } from "@/components/widget-metrics-section";
+import { PacebarIcon } from "@/components/pacebar-icon";
+import { AboutPage } from "@/components/settings/about-page";
+import { GeneralPage } from "@/components/settings/general-page";
+import { ProvidersPage, type PluginConfig } from "@/components/settings/providers-page";
+import { WidgetPage, type WidgetPageId } from "@/components/widget-metrics-section";
+import { WindowControls } from "@/components/window-titlebar";
+import { isMacPlatform, widgetSurfaceName } from "@/lib/platform";
 import {
-  RESET_TIMER_DISPLAY_OPTIONS,
-  THEME_OPTIONS,
   type ResetTimerDisplayMode,
   type ThemeMode,
   type MenuBarWidgetBackdrop,
@@ -36,76 +20,132 @@ import {
   type WidgetProviderMetrics,
 } from "@/lib/settings";
 import type { PluginMeta } from "@/lib/plugin-types";
-import { getTimeFormatter } from "@/lib/reset-tooltip";
 import { cn } from "@/lib/utils";
 
-interface PluginConfig {
-  id: string;
-  name: string;
-  enabled: boolean;
+export type SettingsPageId =
+  | "general"
+  | "accounts"
+  | "providers"
+  | "metrics"
+  | "menubar"
+  | "dock"
+  | "colors"
+  | "about";
+
+const PAGE_IDS: readonly SettingsPageId[] = [
+  "general",
+  "accounts",
+  "providers",
+  "metrics",
+  "menubar",
+  "dock",
+  "colors",
+  "about",
+];
+
+/** Maps a page id (or an old tab id: "plugins", "widget") to a valid page; unknown ids fall back to General. */
+export function normalizeSettingsPage(id: string): SettingsPageId {
+  if (id === "plugins") return "providers";
+  if (id === "widget") return "menubar";
+  if (id === "dock" && !isMacPlatform()) return "general";
+  return (PAGE_IDS as readonly string[]).includes(id) ? (id as SettingsPageId) : "general";
 }
 
-function SortablePluginItem({
-  plugin,
-  onToggle,
-}: {
-  plugin: PluginConfig;
-  onToggle: (id: string) => void;
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: plugin.id });
+type PageEntry = {
+  kind: "page";
+  id: SettingsPageId;
+  label: string;
+  color: string;
+  Icon: ComponentType<{ className?: string }>;
+  /** Extra words the sidebar search matches besides the label. */
+  keywords: string[];
+};
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
+type NavEntry = { kind: "caption"; label: string } | PageEntry;
 
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      onClick={() => onToggle(plugin.id)}
-      className={cn(
-        "flex items-center gap-3 px-3 py-2 rounded-md bg-card cursor-pointer",
-        "border border-transparent",
-        isDragging && "opacity-50 border-border"
-      )}
-    >
-      <button
-        type="button"
-        onClick={(e) => e.stopPropagation()}
-        className="touch-none cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground transition-colors"
-        {...attributes}
-        {...listeners}
-      >
-        <GripVertical className="h-4 w-4" />
-      </button>
+function navEntries(): NavEntry[] {
+  return [
+    {
+      kind: "page",
+      id: "general",
+      label: "General",
+      color: "#6B6B70",
+      Icon: SlidersHorizontal,
+      keywords: [
+        "theme", "appearance", "light", "dark", "system", "reset timers", "countdown", "clock",
+        "start on login", "launch at login", "auto refresh", "refresh",
+      ],
+    },
+    {
+      kind: "page",
+      id: "accounts",
+      label: "Accounts",
+      color: "#378ADD",
+      Icon: Users,
+      keywords: ["account", "sign in", "login", "add account", "api key", "claude desktop", "rename", "remove"],
+    },
+    {
+      kind: "page",
+      id: "providers",
+      label: "Providers",
+      color: "#7F77DD",
+      Icon: Plug,
+      keywords: ["plugins", "enable", "disable", "turn on", "order", "reorder"],
+    },
+    { kind: "caption", label: "Widget" },
+    {
+      kind: "page",
+      id: "metrics",
+      label: "Metrics",
+      color: "#D85A30",
+      Icon: ListChecks,
+      keywords: ["providers shown", "session", "weekly", "widget"],
+    },
+    {
+      kind: "page",
+      id: "menubar",
+      label: widgetSurfaceName() === "menu bar" ? "Menu Bar" : "Taskbar",
+      color: "#BA7517",
+      Icon: PanelTop,
+      keywords: [
+        "menu bar", "taskbar", "widget", "show widget", "layout", "background", "blur", "account name",
+        "initial", "tag", "overrides",
+      ],
+    },
+    ...(isMacPlatform()
+      ? [
+          {
+            kind: "page" as const,
+            id: "dock" as const,
+            label: "Dock",
+            color: "#1D9E75",
+            Icon: Dock,
+            keywords: ["overlay", "icon", "accessibility"],
+          },
+        ]
+      : []),
+    {
+      kind: "page",
+      id: "colors",
+      label: "Colors",
+      color: "#D4537E",
+      Icon: Palette,
+      keywords: ["pace", "thresholds", "green", "yellow", "red", "text color", "tone"],
+    },
+    {
+      kind: "page",
+      id: "about",
+      label: "About",
+      color: "#5F5E5A",
+      Icon: Info,
+      keywords: ["version", "github", "releases", "update", "fork"],
+    },
+  ];
+}
 
-      <span
-        className={cn(
-          "flex-1 text-sm",
-          !plugin.enabled && "text-muted-foreground"
-        )}
-      >
-        {plugin.name}
-      </span>
-
-      {/* Wrap to stop Base UI's internal input.click() from bubbling to the row div */}
-      <span onClick={(e) => e.stopPropagation()}>
-        <Checkbox
-          key={`${plugin.id}-${plugin.enabled}`}
-          checked={plugin.enabled}
-          onCheckedChange={() => onToggle(plugin.id)}
-        />
-      </span>
-    </div>
-  );
+/** True when the (trimmed, lowercase) query is part of the page's label or any of its keywords. */
+function pageMatches(entry: PageEntry, query: string): boolean {
+  return [entry.label, ...entry.keywords].some((text) => text.toLowerCase().includes(query));
 }
 
 interface SettingsPageProps {
@@ -137,8 +177,10 @@ interface SettingsPageProps {
   onMenuBarWidgetToneModesChange: (value: MenuBarWidgetToneModes) => void;
   activeTab?: string;
   onActiveTabChange?: (tab: string) => void;
+  version?: string;
 }
 
+/** The Settings window: one sidebar with every page (macOS System Settings style). */
 export function SettingsPage({
   plugins,
   onReorder,
@@ -168,183 +210,153 @@ export function SettingsPage({
   onMenuBarWidgetToneModesChange,
   activeTab,
   onActiveTabChange,
+  version,
 }: SettingsPageProps) {
-  const [localTab, setLocalTab] = useState("general");
-  const effectiveTab = activeTab ?? localTab;
-  const handleTabChange = (tab: string) => {
-    setLocalTab(tab);
-    onActiveTabChange?.(tab);
+  const [localPage, setLocalPage] = useState<SettingsPageId>("general");
+  const page = activeTab !== undefined ? normalizeSettingsPage(activeTab) : localPage;
+  const selectPage = (next: SettingsPageId) => {
+    setLocalPage(next);
+    onActiveTabChange?.(next);
   };
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-
-    if (over && active.id !== over.id) {
-      const oldIndex = plugins.findIndex((item) => item.id === active.id);
-      const newIndex = plugins.findIndex((item) => item.id === over.id);
-      if (oldIndex === -1 || newIndex === -1) return;
-      const next = arrayMove(plugins, oldIndex, newIndex);
-      onReorder(next.map((item) => item.id));
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const allEntries = navEntries();
+  const visibleEntries = needle
+    ? allEntries.filter((entry): entry is PageEntry => entry.kind === "page" && pageMatches(entry, needle))
+    : allEntries;
+  const onSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") {
+      setQuery("");
+    } else if (e.key === "Enter") {
+      const first = visibleEntries.find((entry): entry is PageEntry => entry.kind === "page");
+      if (first) selectPage(first.id);
     }
   };
+
+  const widgetProps = {
+    plugins,
+    pluginsMeta,
+    widgetVisible,
+    onWidgetVisibleChange,
+    widgetProviderIds,
+    onWidgetProviderIdsChange,
+    widgetProviderMetrics,
+    onWidgetProviderMetricsChange,
+    menuBarWidgetBackdrop,
+    onMenuBarWidgetBackdropChange,
+    menuBarWidgetStyle,
+    onMenuBarWidgetStyleChange,
+    menuBarWidgetColors,
+    onMenuBarWidgetColorsChange,
+    menuBarWidgetTextColors,
+    onMenuBarWidgetTextColorsChange,
+    menuBarWidgetToneModes,
+    onMenuBarWidgetToneModesChange,
+  };
+
   return (
-    <Tabs value={effectiveTab} onValueChange={handleTabChange} className="py-3">
-      <TabsList className="w-full">
-        <TabsTrigger value="accounts">Accounts</TabsTrigger>
-        <TabsTrigger value="general">General</TabsTrigger>
-        <TabsTrigger value="plugins">Plugins</TabsTrigger>
-        <TabsTrigger value="widget">Widget</TabsTrigger>
-      </TabsList>
-
-      <TabsContent value="accounts" className="space-y-4">
-        <AccountsTab />
-      </TabsContent>
-
-      <TabsContent value="general" className="space-y-4">
-      <section>
-        <h3 className="text-lg font-semibold mb-0">Auto Refresh</h3>
-        <p className="text-sm text-muted-foreground mb-2">
-          Every 5 minutes. Providers that rate-limit Pacebar are retried later automatically; use Refresh to update now.
-        </p>
-      </section>
-      <section>
-        <h3 className="text-lg font-semibold mb-0">Reset Timers</h3>
-        <p className="text-sm text-muted-foreground mb-2">
-          Countdown or clock time
-        </p>
-        <div className="bg-muted/50 rounded-lg p-1">
-          <div className="flex gap-1" role="radiogroup" aria-label="Reset timer display mode">
-            {RESET_TIMER_DISPLAY_OPTIONS.map((option) => {
-              const isActive = option.value === resetTimerDisplayMode;
-              const absoluteTimeExample = getTimeFormatter().format(new Date(2026, 1, 2, 11, 4));
-              const example = option.value === "relative" ? "5h 12m" : `today at ${absoluteTimeExample}`;
-              return (
-                <Button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={isActive}
-                  variant={isActive ? "default" : "outline"}
-                  size="sm"
-                  className="flex-1 flex flex-col items-center gap-0 py-2 h-auto"
-                  onClick={() => onResetTimerDisplayModeChange(option.value)}
-                >
-                  <span>{option.label}</span>
-                  <span
-                    className={cn(
-                      "text-xs font-normal",
-                      isActive ? "text-primary-foreground/80" : "text-muted-foreground"
-                    )}
+    <>
+      <nav
+        aria-label="Settings"
+        className="flex w-[188px] shrink-0 flex-col overflow-y-auto border-r border-border/60 bg-settings-sidebar"
+      >
+        {/* The macOS traffic lights float over this strip. */}
+        <div data-tauri-drag-region className="h-[38px] shrink-0" />
+        <div className="px-2 pb-2">
+          <div className="flex items-center gap-2 px-2 pb-3">
+            <PacebarIcon className="size-7 text-page-accent" />
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold">Pacebar</div>
+              {version ? <div className="text-[11px] text-muted-foreground">{version}</div> : null}
+            </div>
+          </div>
+          <div className="relative mb-3">
+            <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              aria-label="Search settings"
+              placeholder="Search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onSearchKeyDown}
+              className="h-7 w-full rounded-md bg-foreground/[0.06] pl-7 pr-2 text-[13px] outline-none placeholder:text-muted-foreground focus:bg-foreground/[0.09] [&::-webkit-search-cancel-button]:hidden"
+            />
+          </div>
+          <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-0.5">
+            {visibleEntries.length === 0 ? (
+              <p className="px-2 py-1 text-[13px] text-muted-foreground">No results</p>
+            ) : null}
+            {visibleEntries.map((entry) => {
+              if (entry.kind === "caption") {
+                return (
+                  <div
+                    key={entry.label}
+                    className="px-2 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
                   >
-                    {example}
-                  </span>
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-      <section>
-        <h3 className="text-lg font-semibold mb-0">App Theme</h3>
-        <p className="text-sm text-muted-foreground mb-2">
-          How it looks around here
-        </p>
-        <div className="bg-muted/50 rounded-lg p-1">
-          <div className="flex gap-1" role="radiogroup" aria-label="Theme mode">
-            {THEME_OPTIONS.map((option) => {
-              const isActive = option.value === themeMode;
+                    {entry.label}
+                  </div>
+                );
+              }
+              const { id, label, color, Icon } = entry;
+              const active = page === id;
               return (
-                <Button
-                  key={option.value}
+                <button
+                  key={id}
                   type="button"
-                  role="radio"
-                  aria-checked={isActive}
-                  variant={isActive ? "default" : "outline"}
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => onThemeModeChange(option.value)}
+                  role="tab"
+                  id={`settings-tab-${id}`}
+                  aria-selected={active}
+                  aria-controls="settings-panel"
+                  onClick={() => selectPage(id)}
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] outline-none",
+                    "focus-visible:ring-3 focus-visible:ring-ring/50",
+                    active ? "bg-page-accent/15 font-semibold text-foreground" : "text-foreground hover:bg-foreground/5"
+                  )}
                 >
-                  {option.label}
-                </Button>
+                  <span
+                    className="flex size-5 shrink-0 items-center justify-center rounded-[5px] text-white"
+                    style={{ backgroundColor: color }}
+                  >
+                    <Icon className="size-3.5" />
+                  </span>
+                  {label}
+                </button>
               );
             })}
           </div>
         </div>
-      </section>
-      <section>
-        <h3 className="text-lg font-semibold mb-0">Start on Login</h3>
-        <p className="text-sm text-muted-foreground mb-2">
-          Pacebar starts when you sign in
-        </p>
-        <label className="flex items-center gap-2 text-sm select-none text-foreground">
-          <Checkbox
-            key={`start-on-login-${startOnLogin}`}
-            checked={startOnLogin}
-            onCheckedChange={(checked) => onStartOnLoginChange(checked === true)}
-          />
-          Start on login
-        </label>
-      </section>
-      </TabsContent>
+      </nav>
 
-      <TabsContent value="plugins" className="space-y-4">
-      <section>
-        <h3 className="text-lg font-semibold mb-0">Plugins</h3>
-        <p className="text-sm text-muted-foreground mb-2">
-          Your AI coding lineup
-        </p>
-        <div className="bg-muted/50 rounded-lg p-1 space-y-1">
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={plugins.map((p) => p.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              {plugins.map((plugin) => (
-                <SortablePluginItem
-                  key={plugin.id}
-                  plugin={plugin}
-                  onToggle={onToggle}
-                />
-              ))}
-            </SortableContext>
-          </DndContext>
+      <div className="flex min-w-0 flex-1 flex-col bg-settings-bg">
+        <div data-tauri-drag-region className="flex h-[38px] shrink-0 justify-end">
+          <WindowControls />
         </div>
-      </section>
-      </TabsContent>
-
-      <TabsContent value="widget" className="space-y-4">
-      <WidgetMetricsSection
-        plugins={plugins}
-        pluginsMeta={pluginsMeta}
-        widgetVisible={widgetVisible}
-        onWidgetVisibleChange={onWidgetVisibleChange}
-        widgetProviderIds={widgetProviderIds}
-        onWidgetProviderIdsChange={onWidgetProviderIdsChange}
-        widgetProviderMetrics={widgetProviderMetrics}
-        onWidgetProviderMetricsChange={onWidgetProviderMetricsChange}
-        menuBarWidgetBackdrop={menuBarWidgetBackdrop}
-        onMenuBarWidgetBackdropChange={onMenuBarWidgetBackdropChange}
-        menuBarWidgetStyle={menuBarWidgetStyle}
-        onMenuBarWidgetStyleChange={onMenuBarWidgetStyleChange}
-        menuBarWidgetColors={menuBarWidgetColors}
-        onMenuBarWidgetColorsChange={onMenuBarWidgetColorsChange}
-        menuBarWidgetTextColors={menuBarWidgetTextColors}
-        onMenuBarWidgetTextColorsChange={onMenuBarWidgetTextColorsChange}
-        menuBarWidgetToneModes={menuBarWidgetToneModes}
-        onMenuBarWidgetToneModesChange={onMenuBarWidgetToneModesChange}
-      />
-      </TabsContent>
-    </Tabs>
+        <main
+          role="tabpanel"
+          id="settings-panel"
+          aria-labelledby={`settings-tab-${page}`}
+          className="min-h-0 flex-1 overflow-y-auto px-6 pb-5"
+        >
+          {page === "accounts" && <AccountsTab />}
+          {page === "general" && (
+            <GeneralPage
+              themeMode={themeMode}
+              onThemeModeChange={onThemeModeChange}
+              resetTimerDisplayMode={resetTimerDisplayMode}
+              onResetTimerDisplayModeChange={onResetTimerDisplayModeChange}
+              startOnLogin={startOnLogin}
+              onStartOnLoginChange={onStartOnLoginChange}
+            />
+          )}
+          {page === "providers" && <ProvidersPage plugins={plugins} onReorder={onReorder} onToggle={onToggle} />}
+          {(page === "metrics" || page === "menubar" || page === "dock" || page === "colors") && (
+            <WidgetPage page={page as WidgetPageId} {...widgetProps} />
+          )}
+          {page === "about" && <AboutPage version={version} />}
+        </main>
+      </div>
+    </>
   );
 }

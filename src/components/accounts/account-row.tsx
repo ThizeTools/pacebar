@@ -73,7 +73,7 @@ export function AccountRow({ account }: AccountRowProps) {
   }
 
   return (
-    <div className="rounded-md bg-card px-3 py-2">
+    <div className="flex min-h-11 flex-col justify-center px-3.5 py-2">
       {editing ? (
         <form className="flex items-center gap-2" onSubmit={handleRename}>
           <input

@@ -41,6 +41,10 @@ vi.mock("@dnd-kit/utilities", () => ({
   CSS: { Transform: { toString: () => "" } },
 }))
 
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ minimize: vi.fn(), toggleMaximize: vi.fn(), close: vi.fn() }),
+}))
+
 import { SettingsPage } from "@/pages/settings"
 import type { PluginMeta } from "@/lib/plugin-types"
 
@@ -93,11 +97,11 @@ afterEach(() => {
   cleanup()
 })
 
-const openTab = (name: "General" | "Widget" | "Plugins") =>
+const openTab = (name: "General" | "Providers" | "Metrics") =>
   userEvent.click(screen.getByRole("tab", { name }))
 
 describe("SettingsPage", () => {
-  it("toggles plugins", async () => {
+  it("toggles providers", async () => {
     const onToggle = vi.fn()
     render(
       <SettingsPage
@@ -108,13 +112,12 @@ describe("SettingsPage", () => {
         onToggle={onToggle}
       />
     )
-    await openTab("Plugins")
-    const checkboxes = screen.getAllByRole("checkbox")
-    await userEvent.click(checkboxes[checkboxes.length - 1])
+    await openTab("Providers")
+    await userEvent.click(screen.getByRole("switch", { name: "Enable Beta" }))
     expect(onToggle).toHaveBeenCalledWith("b")
   })
 
-  it("reorders plugins on drag end", async () => {
+  it("reorders providers on drag end", async () => {
     const onReorder = vi.fn()
     render(
       <SettingsPage
@@ -126,7 +129,7 @@ describe("SettingsPage", () => {
         onReorder={onReorder}
       />
     )
-    await openTab("Plugins")
+    await openTab("Providers")
     latestOnDragEnd?.({ active: { id: "a" }, over: { id: "b" } })
     expect(onReorder).toHaveBeenCalledWith(["b", "a"])
   })
@@ -139,7 +142,7 @@ describe("SettingsPage", () => {
         onReorder={onReorder}
       />
     )
-    await openTab("Plugins")
+    await openTab("Providers")
     latestOnDragEnd?.({ active: { id: "a" }, over: null })
     latestOnDragEnd?.({ active: { id: "a" }, over: { id: "a" } })
     expect(onReorder).not.toHaveBeenCalled()
@@ -147,10 +150,11 @@ describe("SettingsPage", () => {
 
   it("shows the fixed auto refresh schedule without interval buttons", () => {
     render(<SettingsPage {...defaultProps} />)
-    expect(screen.getByText("Auto Refresh")).toBeInTheDocument()
+    expect(screen.getByText("Auto refresh")).toBeInTheDocument()
+    expect(screen.getByText("Every 5 minutes")).toBeInTheDocument()
     expect(
       screen.getByText(
-        "Every 5 minutes. Providers that rate-limit Pacebar are retried later automatically; use Refresh to update now."
+        "Providers that rate-limit Pacebar are retried later automatically; use Refresh in the panel to update now."
       )
     ).toBeInTheDocument()
     expect(screen.queryByRole("radiogroup", { name: "Auto-update interval" })).not.toBeInTheDocument()
@@ -161,8 +165,8 @@ describe("SettingsPage", () => {
 
   it("renders app theme section with theme options", () => {
     render(<SettingsPage {...defaultProps} />)
-    expect(screen.getByText("App Theme")).toBeInTheDocument()
-    expect(screen.getByText("How it looks around here")).toBeInTheDocument()
+    expect(screen.getByText("Theme")).toBeInTheDocument()
+    expect(screen.getByRole("radiogroup", { name: "Theme mode" })).toBeInTheDocument()
     expect(screen.getByText("System")).toBeInTheDocument()
     expect(screen.getByText("Light")).toBeInTheDocument()
     expect(screen.getByText("Dark")).toBeInTheDocument()
@@ -199,7 +203,7 @@ describe("SettingsPage", () => {
 
   it("renders reset timers section heading", () => {
     render(<SettingsPage {...defaultProps} />)
-    expect(screen.getByText("Reset Timers")).toBeInTheDocument()
+    expect(screen.getByText("Reset timers")).toBeInTheDocument()
   })
 
   it("does not render manual time format controls", () => {
@@ -222,7 +226,7 @@ describe("SettingsPage", () => {
     expect(screen.queryByText("Show percentage")).not.toBeInTheDocument()
   })
 
-  it("toggles start on login checkbox", async () => {
+  it("toggles start on login switch", async () => {
     const onStartOnLoginChange = vi.fn()
     render(
       <SettingsPage
@@ -230,7 +234,7 @@ describe("SettingsPage", () => {
         onStartOnLoginChange={onStartOnLoginChange}
       />
     )
-    await userEvent.click(screen.getByText("Start on login"))
+    await userEvent.click(screen.getByRole("switch", { name: "Start on login" }))
     expect(onStartOnLoginChange).toHaveBeenCalledWith(true)
   })
 
@@ -248,20 +252,20 @@ describe("SettingsPage", () => {
       />
     )
 
-    await openTab("Widget")
+    await openTab("Metrics")
     await userEvent.click(screen.getByLabelText("Beta"))
     expect(onWidgetProviderIdsChange).toHaveBeenCalledWith(["a", "b"])
   })
 
-  it("shows each enabled provider's metrics in the widget tab", async () => {
+  it("shows each enabled provider's metrics on the Metrics page", async () => {
     render(<SettingsPage {...defaultProps} widgetProviderIds={["a"]} />)
-    await openTab("Widget")
+    await openTab("Metrics")
     expect(screen.getByTestId("widget-providers-list")).toBeInTheDocument()
     expect(screen.getByLabelText("Session")).toBeInTheDocument()
     expect(screen.getByLabelText("Extra")).toBeInTheDocument()
   })
 
-  it("saves the metric selection for a provider from the widget tab", async () => {
+  it("saves the metric selection for a provider from the Metrics page", async () => {
     const onWidgetProviderMetricsChange = vi.fn()
     render(
       <SettingsPage
@@ -270,7 +274,7 @@ describe("SettingsPage", () => {
         onWidgetProviderMetricsChange={onWidgetProviderMetricsChange}
       />
     )
-    await openTab("Widget")
+    await openTab("Metrics")
     await userEvent.click(screen.getByLabelText("Sonnet"))
     expect(onWidgetProviderMetricsChange).toHaveBeenCalledWith({ a: ["Session", "Weekly", "Sonnet"] })
   })
@@ -284,7 +288,7 @@ describe("SettingsPage", () => {
         onWidgetProviderMetricsChange={onWidgetProviderMetricsChange}
       />
     )
-    await openTab("Widget")
+    await openTab("Metrics")
     await userEvent.click(screen.getByLabelText("Extra"))
     expect(onWidgetProviderMetricsChange).not.toHaveBeenCalled()
   })

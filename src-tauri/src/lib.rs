@@ -578,8 +578,10 @@ pub fn run() {
 
             // Keep the Settings window alive across closes: hide instead of destroy.
             if let Some(settings) = app.get_webview_window(settings_window::SETTINGS_LABEL) {
-                // macOS: native title bar (traffic lights) instead of the custom
-                // Windows-style one the frontend draws on other platforms.
+                // macOS: native traffic lights instead of the custom Windows-style
+                // controls the frontend draws on other platforms. The overlay title
+                // bar (page under the traffic lights) is applied when the window is
+                // shown: see settings_window::open_now.
                 #[cfg(target_os = "macos")]
                 let _ = settings.set_decorations(true);
                 let handle = settings.clone();

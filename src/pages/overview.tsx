@@ -64,13 +64,12 @@ export function OverviewPage({
   }
 
   return (
-    <div>
-      {plugins.map((plugin, index) => (
+    <div className="space-y-2.5">
+      {plugins.map((plugin) => (
         <ProviderCard
           key={plugin.meta.id}
           name={plugin.meta.name}
           plan={plugin.data?.plan}
-          showSeparator={index < plugins.length - 1}
           loading={plugin.loading}
           error={plugin.error}
           notice={plugin.notice}

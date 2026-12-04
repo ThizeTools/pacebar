@@ -102,6 +102,24 @@ describe("SideNav", () => {
     expect(buttons).toEqual(["Settings", "Provider", "Home"])
   })
 
+  it("marks the active item with a rounded amber tint and no left bar", () => {
+    render(
+      <SideNav
+        activeView="p1"
+        onViewChange={vi.fn()}
+        plugins={[
+          { id: "p1", name: "Plugin 1", iconUrl: "a.svg" },
+          { id: "p2", name: "Plugin 2", iconUrl: "b.svg" },
+        ]}
+      />
+    )
+    const active = screen.getByRole("button", { name: "Plugin 1" })
+    expect(active).toHaveClass("bg-page-accent/15", "rounded-lg")
+    expect(active.className).not.toContain("before:")
+    expect(screen.getByRole("button", { name: "Plugin 2" })).not.toHaveClass("bg-page-accent/15")
+    expect(screen.getByRole("button", { name: "Home" })).not.toHaveClass("bg-page-accent/15")
+  })
+
   describe("anchor", () => {
     const plugins = [
       { id: "p1", name: "Plugin 1", iconUrl: "a.svg" },

@@ -1,10 +1,9 @@
-import { Fragment, useMemo } from "react"
+import { useMemo } from "react"
 import { AlertCircle, AppWindow, Clock, ExternalLink, RefreshCw } from "lucide-react"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { Separator } from "@/components/ui/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { SkeletonLines } from "@/components/skeleton-lines"
 import { UsageSparkline } from "@/components/usage-sparkline"
@@ -13,7 +12,7 @@ import { useNowTicker } from "@/hooks/use-now-ticker"
 import { type ResetTimerDisplayMode } from "@/lib/settings"
 import type { ManifestLine, MetricLine, PluginLink } from "@/lib/plugin-types"
 import { groupLinesByType } from "@/lib/group-lines-by-type"
-import { clamp01, formatCountNumber, formatFixedPrecisionNumber } from "@/lib/utils"
+import { cn, clamp01, formatCountNumber, formatFixedPrecisionNumber } from "@/lib/utils"
 import { calculateDrift, calculatePaceStatus, type PaceStatus } from "@/lib/pace-status"
 import { buildPaceDetailText, formatCompactDuration, getPaceStatusText, getRunsOutAtMs } from "@/lib/pace-tooltip"
 import { formatAtLabel, formatResetAbsoluteLabel, formatResetRelativeLabel, formatResetTooltipText } from "@/lib/reset-tooltip"
@@ -22,7 +21,6 @@ interface ProviderCardProps {
   name: string
   plan?: string
   links?: PluginLink[]
-  showSeparator?: boolean
   loading?: boolean
   error?: string | null
   /** Informational, not an error: e.g. the provider asked OpenUsage to wait. */
@@ -43,10 +41,10 @@ interface ProviderCardProps {
 /** Same amber the plugins use for their own rate-limit badge. */
 const NOTICE_COLOR = "#f59e0b"
 
-const PACE_VISUALS: Record<PaceStatus, { dotClass: string }> = {
-  ahead: { dotClass: "bg-green-500" },
-  "on-track": { dotClass: "bg-yellow-500" },
-  behind: { dotClass: "bg-red-500" },
+const PACE_VISUALS: Record<PaceStatus, { fill: string; text: string; pill: string; short: string }> = {
+  ahead: { fill: "bg-green-500", text: "text-green-700 dark:text-green-500", pill: "bg-green-500/15 text-green-700 dark:text-green-500", short: "Ahead" },
+  "on-track": { fill: "bg-yellow-500", text: "text-yellow-700 dark:text-yellow-500", pill: "bg-yellow-500/20 text-yellow-800 dark:text-yellow-500", short: "On pace" },
+  behind: { fill: "bg-red-500", text: "text-red-600 dark:text-red-500", pill: "bg-red-500/15 text-red-600 dark:text-red-500", short: "Behind" },
 }
 
 function formatProgressValue(amount: number, format: Extract<MetricLine, { type: "progress" }>["format"]): string {
@@ -64,8 +62,8 @@ function formatSignedProgressValue(
   return `${sign}${formatProgressValue(Math.abs(value), format)}`
 }
 
-/** Colored dot indicator showing pace status */
-function PaceIndicator({
+/** Pill showing the pace status (short text), with the details in a tooltip */
+function PacePill({
   status,
   detailText,
   isLimitReached,
@@ -74,7 +72,8 @@ function PaceIndicator({
   detailText?: string | null
   isLimitReached?: boolean
 }) {
-  const colorClass = PACE_VISUALS[status].dotClass
+  const visuals = PACE_VISUALS[isLimitReached ? "behind" : status]
+  const shortText = isLimitReached ? "Limit reached" : visuals.short
 
   const statusText = getPaceStatusText(status)
 
@@ -84,9 +83,11 @@ function PaceIndicator({
         render={(props) => (
           <span
             {...props}
-            className={`inline-block w-2 h-2 rounded-full ${colorClass}`}
+            className={`inline-flex items-center rounded-full px-1.5 text-[11px] font-medium leading-[18px] ${visuals.pill}`}
             aria-label={isLimitReached ? "Limit reached" : statusText}
-          />
+          >
+            {shortText}
+          </span>
         )}
       />
       <TooltipContent side="top" className="text-xs text-center">
@@ -118,7 +119,6 @@ export function ProviderCard({
   name,
   plan,
   links = [],
-  showSeparator = true,
   loading = false,
   error = null,
   notice = null,
@@ -175,12 +175,24 @@ export function ProviderCard({
     [links]
   )
 
+  const sectionClass = "border-t border-border/60 px-3.5 py-2.5"
+  const renderLine = (line: MetricLine, key: string) => (
+    <MetricLineRenderer
+      key={key}
+      line={line}
+      resetTimerDisplayMode={resetTimerDisplayMode}
+      onResetTimerDisplayModeToggle={onResetTimerDisplayModeToggle}
+      now={now}
+      refreshing={isRefreshingWithData}
+    />
+  )
+
   return (
-    <div>
-      <div className="py-3">
-        <div className="flex items-center justify-between mb-2">
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-settings-group">
+      <div className="px-3.5 pt-3 pb-2.5">
+        <div className="flex items-center justify-between">
           <div className="relative flex items-center">
-            <h2 className="text-lg font-semibold" style={{ transform: "translateZ(0)" }}>{name}</h2>
+            <h2 className="text-[15px] font-semibold" style={{ transform: "translateZ(0)" }}>{name}</h2>
             {onRetry && (
               loading ? (
                 <Button
@@ -225,7 +237,7 @@ export function ProviderCard({
           {plan && (
             <Badge
               variant="outline"
-              className="truncate min-w-0 max-w-[50%]"
+              className="truncate min-w-0 max-w-[50%] rounded-full border-page-accent/70 text-page-accent px-2"
               title={plan}
             >
               {plan}
@@ -233,13 +245,13 @@ export function ProviderCard({
           )}
         </div>
         {(visibleLinks.length > 0 || onOpenClaudeDesktop) && (
-          <div className="mb-2 -mt-0.5 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {visibleLinks.map((link) => (
               <Button
                 key={`${link.label}-${link.url}`}
-                variant="outline"
+                variant="secondary"
                 size="xs"
-                className="h-6 max-w-full text-[11px]"
+                className="h-6 max-w-full text-[11px] font-medium bg-muted hover:bg-muted/70 dark:bg-white/[0.06] dark:hover:bg-white/10"
                 onClick={() => {
                   openUrl(link.url).catch(console.error)
                 }}
@@ -250,9 +262,9 @@ export function ProviderCard({
             ))}
             {onOpenClaudeDesktop && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="xs"
-                className="h-6 max-w-full text-[11px]"
+                className="h-6 max-w-full text-[11px] font-medium bg-muted hover:bg-muted/70 dark:bg-white/[0.06] dark:hover:bg-white/10"
                 onClick={onOpenClaudeDesktop}
               >
                 <span className="truncate">Claude Desktop</span>
@@ -261,7 +273,7 @@ export function ProviderCard({
             )}
           </div>
         )}
-        {claudeDesktopError ? <p role="alert" className="mb-2 text-xs text-destructive">{claudeDesktopError}</p> : null}
+        {claudeDesktopError ? <p role="alert" className="mt-2 text-xs text-destructive">{claudeDesktopError}</p> : null}
         {error && !hasStaleData && <PluginError message={error} />}
 
         {error && hasStaleData && (
@@ -270,7 +282,7 @@ export function ProviderCard({
               render={(props) => (
                 <div
                   {...props}
-                  className="flex items-center gap-1.5 mb-2 text-xs text-destructive"
+                  className="mt-2 flex items-center gap-1.5 text-xs text-destructive"
                 >
                   <AlertCircle className="h-3 w-3 flex-shrink-0" />
                   <span className="truncate">{error}</span>
@@ -286,54 +298,35 @@ export function ProviderCard({
         {notice && (
           <div
             role="status"
-            className="flex items-center gap-1.5 mb-2 text-xs"
+            className="mt-2 flex items-center gap-1.5 text-xs"
             style={{ color: NOTICE_COLOR }}
           >
             <Clock className="h-3 w-3 flex-shrink-0" />
             <span>{notice}</span>
           </div>
         )}
-
-        {loading && !hasStaleData && !error && (
-          <SkeletonLines lines={filteredSkeletonLines} />
-        )}
-
-        {hasStaleData && (
-          <div className="space-y-4">
-            {groupLinesByType(filteredLines).map((group, gi) =>
-              group.kind === "text" ? (
-                <div key={gi} className="space-y-1">
-                  {group.lines.map((line, li) => (
-                    <MetricLineRenderer
-                      key={`${line.label}-${gi}-${li}`}
-                      line={line}
-                      resetTimerDisplayMode={resetTimerDisplayMode}
-                      onResetTimerDisplayModeToggle={onResetTimerDisplayModeToggle}
-                      now={now}
-                      refreshing={isRefreshingWithData}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <Fragment key={gi}>
-                  {group.lines.map((line, li) => (
-                    <MetricLineRenderer
-                      key={`${line.label}-${gi}-${li}`}
-                      line={line}
-                      resetTimerDisplayMode={resetTimerDisplayMode}
-                      onResetTimerDisplayModeToggle={onResetTimerDisplayModeToggle}
-                      now={now}
-                      refreshing={isRefreshingWithData}
-                    />
-                  ))}
-                </Fragment>
-              )
-            )}
-          </div>
-        )}
-
       </div>
-      {showSeparator && <Separator />}
+
+      {loading && !hasStaleData && !error && (
+        <div className={sectionClass}>
+          <SkeletonLines lines={filteredSkeletonLines} />
+        </div>
+      )}
+
+      {hasStaleData &&
+        groupLinesByType(filteredLines).map((group, gi) =>
+          group.kind === "text" ? (
+            <div key={gi} className={cn(sectionClass, "space-y-1")}>
+              {group.lines.map((line, li) => renderLine(line, `${line.label}-${gi}-${li}`))}
+            </div>
+          ) : (
+            group.lines.map((line, li) => (
+              <div key={`${line.label}-${gi}-${li}`} className={sectionClass}>
+                {renderLine(line, `${line.label}-${gi}-${li}`)}
+              </div>
+            ))
+          )
+        )}
     </div>
   )
 }
@@ -478,29 +471,39 @@ function MetricLineRenderer({
         ? `Runs out ${formatAtLabel(now, runsOutAtMs)}`
         : `Runs out in ${formatCompactDuration(runsOutAtMs - now)}`
 
-    // All metrics under the bar: used, left, and (when the period is known)
-    // drift vs. the ideal pace and the expected usage so far.
+    // Under the bar: what is left and the drift vs. the ideal pace.
+    // Used / expected are in the header row.
     const metricsParts = [
-      `Used ${formatProgressValue(line.used, line.format)}`,
       `Left ${formatProgressValue(Math.max(0, line.limit - line.used), line.format)}`,
     ]
     if (drift !== null) metricsParts.push(`Drift ${formatSignedProgressValue(drift, line.format)}`)
-    if (expectedAmount !== null) {
-      metricsParts.push(`Expected ${formatProgressValue(expectedAmount, line.format)}`)
-    }
     const metricsText = metricsParts.join(" · ")
+    const visuals = paceStatus ? PACE_VISUALS[isLimitReached ? "behind" : paceStatus] : null
 
     return (
       <div>
-        <div className="text-sm font-medium mb-1.5 flex items-center gap-1.5">
-          {line.label}
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-[13px] font-medium">{line.label}</span>
           {paceStatus && (
-            <PaceIndicator status={paceStatus} detailText={paceDetailText} isLimitReached={isLimitReached} />
+            <PacePill status={paceStatus} detailText={paceDetailText} isLimitReached={isLimitReached} />
           )}
+          <span className="ml-auto tabular-nums whitespace-nowrap">
+            <span className={`text-[15px] font-semibold ${visuals ? visuals.text : "text-foreground"}`}>
+              {formatProgressValue(line.used, line.format)}
+            </span>
+            {expectedAmount !== null && (
+              <span className="text-xs text-muted-foreground" title="Expected by now">
+                {" / "}
+                {formatProgressValue(expectedAmount, line.format)}
+              </span>
+            )}
+          </span>
         </div>
         <Progress
+          className="mt-1.5"
           value={percent}
           indicatorColor={line.color}
+          indicatorClassName={visuals ? visuals.fill : undefined}
           markerValue={paceMarkerValue}
           refreshing={refreshing}
         />
@@ -548,7 +551,7 @@ function MetricLineRenderer({
         </div>
         {runsOutText && (
           <div className="flex justify-start items-center mt-0.5">
-            <span className="text-xs text-muted-foreground tabular-nums">
+            <span className={`text-xs tabular-nums ${visuals ? visuals.text : "text-muted-foreground"}`}>
               {runsOutText}
             </span>
           </div>

@@ -39,7 +39,7 @@ export function Section({
   }
 
   return (
-    <div className={cn("bg-card", className)} data-testid={`widget-section-${title.toLowerCase()}`}>
+    <div className={cn("bg-settings-group", className)} data-testid={`widget-section-${title.toLowerCase()}`}>
       <button
         type="button"
         aria-expanded={open}

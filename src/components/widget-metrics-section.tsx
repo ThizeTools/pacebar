@@ -1,6 +1,9 @@
-import { LayoutHybrid } from "@/components/widget-tab/layout-hybrid";
+import { SettingsPageHeader } from "@/components/settings/settings-ui";
+import { DockOverlaySection } from "@/components/widget-tab/dock-overlay-section";
+import { ColorsPane, MenuBarPane, MetricsPane } from "@/components/widget-tab/layout-hybrid";
 import type { WidgetPluginConfig, WidgetTabModel } from "@/components/widget-tab/types";
 import type { PluginMeta } from "@/lib/plugin-types";
+import { widgetSurfaceName } from "@/lib/platform";
 import {
   type MenuBarWidgetBackdrop,
   type MenuBarWidgetColors,
@@ -13,7 +16,7 @@ import {
 
 export type { WidgetPluginConfig };
 
-interface WidgetMetricsSectionProps {
+export interface WidgetMetricsSectionProps {
   plugins: WidgetPluginConfig[];
   pluginsMeta: PluginMeta[];
   widgetVisible: boolean;
@@ -35,7 +38,7 @@ interface WidgetMetricsSectionProps {
 }
 
 /** Bundles the section's props into the model the widget tab works with. */
-function buildWidgetTabModel(props: WidgetMetricsSectionProps): WidgetTabModel {
+export function buildWidgetTabModel(props: WidgetMetricsSectionProps): WidgetTabModel {
   return {
     visible: props.widgetVisible,
     onVisibleChange: props.onWidgetVisibleChange,
@@ -58,11 +61,41 @@ function buildWidgetTabModel(props: WidgetMetricsSectionProps): WidgetTabModel {
   };
 }
 
-/** Widget settings: the same tab on macOS (menu bar) and Windows (taskbar). */
-export function WidgetMetricsSection(props: WidgetMetricsSectionProps) {
+export type WidgetPageId = "metrics" | "menubar" | "dock" | "colors";
+
+/** One page of the Widget group of Settings (same on macOS menu bar and Windows taskbar). */
+export function WidgetPage({ page, ...props }: { page: WidgetPageId } & WidgetMetricsSectionProps) {
+  const model = buildWidgetTabModel(props);
+  const surfaceTitle = widgetSurfaceName() === "menu bar" ? "Menu Bar" : "Taskbar";
   return (
-    <section>
-      <LayoutHybrid model={buildWidgetTabModel(props)} />
+    <section data-testid={`widget-page-${page}`}>
+      {page === "metrics" && (
+        <>
+          <SettingsPageHeader
+            title="Metrics"
+            description="What the menu bar widget and the Dock show. Menu Bar and Dock can override it."
+          />
+          <MetricsPane model={model} />
+        </>
+      )}
+      {page === "menubar" && (
+        <>
+          <SettingsPageHeader title={surfaceTitle} />
+          <MenuBarPane model={model} />
+        </>
+      )}
+      {page === "dock" && (
+        <>
+          <SettingsPageHeader title="Dock" />
+          <DockOverlaySection model={model} />
+        </>
+      )}
+      {page === "colors" && (
+        <>
+          <SettingsPageHeader title="Colors" />
+          <ColorsPane model={model} />
+        </>
+      )}
     </section>
   );
 }

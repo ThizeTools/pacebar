@@ -196,4 +196,4 @@ export const WIDGET_PROVIDER_IDS = [WORK_ID, PERSONAL_ID, CODEX_ID]
 /** Dock overlays: the two Claude accounts and OpenCode. */
 export const DOCK_PROVIDER_IDS = [WORK_ID, PERSONAL_ID, OPENCODE_ID]
 
-export const APP_VERSION = "1.4.0"
+export const APP_VERSION = "2.0.0"

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Renders the fictional README screenshots (assets/readme/{menubar,dock,windows}-{light,dark}.jpg).
+# Renders the fictional README screenshots (assets/readme/{menubar,dock,windows,settings}-{light,dark}.jpg).
 # Usage: sh scripts/readme-shots/capture.sh
 set -eu
 
@@ -57,7 +57,7 @@ echo "==> Warming up"
 shot "$BASE?scene=menubar&theme=light" "$TMP/warmup.png" || true
 
 mkdir -p "$OUT"
-for scene in menubar dock windows; do
+for scene in menubar dock windows settings; do
   for theme in light dark; do
     png="$TMP/$scene-$theme.png"
     jpg="$OUT/$scene-$theme.jpg"
@@ -65,6 +65,9 @@ for scene in menubar dock windows; do
     if [ "$scene" = dock ]; then
       # Dock scene: 600x375 CSS px at 4x, so the overlays stay legible in a 400px README thumbnail.
       shot "$BASE?scene=$scene&theme=$theme" "$png" 600 375 4
+    elif [ "$scene" = settings ]; then
+      # Settings window on its Accounts page (two Claude accounts side by side).
+      shot "$BASE?scene=$scene&theme=$theme&page=accounts" "$png"
     else
       shot "$BASE?scene=$scene&theme=$theme" "$png"
     fi
@@ -74,4 +77,4 @@ for scene in menubar dock windows; do
 done
 
 echo "==> Done"
-ls -l "$OUT"/menubar-*.jpg "$OUT"/dock-*.jpg "$OUT"/windows-*.jpg
+ls -l "$OUT"/menubar-*.jpg "$OUT"/dock-*.jpg "$OUT"/windows-*.jpg "$OUT"/settings-*.jpg

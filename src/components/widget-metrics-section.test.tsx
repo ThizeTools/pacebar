@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { WidgetMetricsSection } from "@/components/widget-metrics-section"
+import { WidgetPage, type WidgetMetricsSectionProps, type WidgetPageId } from "@/components/widget-metrics-section"
 import { renderMenuBarWidgetPng } from "@/lib/menubar-widget-image"
 import type { MenuBarWidgetBackdrop } from "@/lib/settings"
 import type { PluginMeta } from "@/lib/plugin-types"
@@ -46,7 +47,16 @@ const plugins = [
 
 const BACKDROP: MenuBarWidgetBackdrop = { enabled: true, color: "auto", opacity: 60, glass: 40, blur: 50 }
 
-function renderSection(overrides: Partial<Parameters<typeof WidgetMetricsSection>[0]> = {}) {
+let setPage: (page: WidgetPageId) => void = () => {}
+
+/** Shows one page at a time like the Settings sidebar; `openPane` switches it. */
+function PageHarness(props: WidgetMetricsSectionProps) {
+  const [page, setCurrent] = useState<WidgetPageId>("metrics")
+  setPage = setCurrent
+  return <WidgetPage page={page} {...props} />
+}
+
+function renderSection(overrides: Partial<WidgetMetricsSectionProps> = {}) {
   const props = {
     plugins,
     pluginsMeta,
@@ -68,7 +78,7 @@ function renderSection(overrides: Partial<Parameters<typeof WidgetMetricsSection
     onMenuBarWidgetToneModesChange: vi.fn(),
     ...overrides,
   }
-  render(<WidgetMetricsSection {...props} />)
+  render(<PageHarness {...props} />)
   return props
 }
 
@@ -78,9 +88,11 @@ afterEach(() => {
   platform.windows = false
 })
 
-/** Selects a pane of the Widget tab's sidebar nav ("Menu Bar" is named "Taskbar" on Windows). */
-const openPane = (name: string) =>
-  userEvent.click(screen.getByRole("tab", { name: name === "Menu Bar" ? /^(Menu Bar|Taskbar)$/ : name }))
+/** Switches to a widget page ("Providers" is the Metrics page). */
+const openPane = async (name: string) => {
+  const page: WidgetPageId = name === "Colors" ? "colors" : name === "Menu Bar" ? "menubar" : name === "Dock" ? "dock" : "metrics"
+  await act(async () => setPage(page))
+}
 
 /** Opens a section by its title: the Colors pane, or an accordion section (collapsed by default) of the Menu Bar pane. */
 async function openSection(title: string) {
@@ -89,7 +101,7 @@ async function openSection(title: string) {
   await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${title}`) }))
 }
 
-describe("WidgetMetricsSection", () => {
+describe("WidgetPage", () => {
   it("checks the default metrics of an account provider", async () => {
     renderSection()
     // "Session" is shown for Claude (first) and Codex; Claude's comes first.
@@ -142,14 +154,14 @@ describe("WidgetMetricsSection", () => {
     expect(onWidgetProviderIdsChange).toHaveBeenCalledWith(["claude@1a2b3c4d", "codex"])
   })
 
-  it("on Windows shows the same widget tab with taskbar wording", async () => {
+  it("on Windows shows the same widget pages with taskbar wording", async () => {
     platform.windows = true
     const { onWidgetVisibleChange } = renderSection({ widgetVisible: false })
-    expect(screen.getByTestId("widget-layout-hybrid")).toBeInTheDocument()
-    expect(screen.queryByLabelText("Widget tab layout")).toBeNull()
+    expect(screen.getByTestId("widget-providers")).toBeInTheDocument()
 
     await openPane("Menu Bar")
-    await userEvent.click(screen.getByText("Show widget in taskbar"))
+    expect(screen.getByRole("heading", { name: "Taskbar" })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("switch", { name: "Show widget in taskbar" }))
     expect(onWidgetVisibleChange).toHaveBeenCalledWith(true)
   })
 
@@ -159,10 +171,11 @@ describe("WidgetMetricsSection", () => {
         .getAllByRole("radio")
         .map((o) => [o.textContent, o.getAttribute("aria-checked")])
 
-    it("renders the hybrid layout without a layout switcher", () => {
+    it("renders the Metrics page with its header and no layout switcher", () => {
       platform.mac = true
       renderSection()
-      expect(screen.getByTestId("widget-layout-hybrid")).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: "Metrics" })).toBeInTheDocument()
+      expect(screen.getByTestId("widget-providers")).toBeInTheDocument()
       expect(screen.queryByLabelText("Widget tab layout")).toBeNull()
       expect(screen.queryByText("Layout (testing)")).toBeNull()
     })

@@ -48,8 +48,8 @@ describe("SurfaceOverrides", () => {
   it("shows both rows off with their descriptions and no editors", () => {
     render(<Harness model={makeWidgetTabModel()} onChange={vi.fn()} />)
     expect(screen.getByText("Overrides")).toBeInTheDocument()
-    expect(screen.getByText("Off: uses the Providers tab.")).toBeInTheDocument()
-    expect(screen.getByText("Off: uses the Colors tab. Pace thresholds always come from Colors.")).toBeInTheDocument()
+    expect(screen.getByText("Off: uses the Metrics page.")).toBeInTheDocument()
+    expect(screen.getByText("Off: uses the Colors page. Pace thresholds always come from Colors.")).toBeInTheDocument()
     expect(screen.getByRole("switch", { name: "Own providers" })).toHaveAttribute("aria-checked", "false")
     expect(screen.getByRole("switch", { name: "Own colors" })).toHaveAttribute("aria-checked", "false")
     expect(screen.queryByTestId("widget-providers-list")).toBeNull()

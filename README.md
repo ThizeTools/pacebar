@@ -15,6 +15,7 @@ Claude accounts side by side and see at a glance which one still has room.
 | **Menu bar** | <img src="assets/readme/menubar-light.jpg" alt="Pacebar menu bar widget and panel in light mode, with two Claude accounts and ChatGPT" width="400"> | <img src="assets/readme/menubar-dark.jpg" alt="Pacebar menu bar widget and panel in dark mode, with two Claude accounts and ChatGPT" width="400"> |
 | **Dock** | <img src="assets/readme/dock-light.jpg" alt="Pacebar usage drawn on the Dock icons of two Claude accounts and OpenCode, light mode" width="400"> | <img src="assets/readme/dock-dark.jpg" alt="Pacebar usage drawn on the Dock icons of two Claude accounts and OpenCode, dark mode" width="400"> |
 | **Windows** | <img src="assets/readme/windows-light.jpg" alt="Pacebar taskbar widget and panel on Windows, light mode" width="400"> | <img src="assets/readme/windows-dark.jpg" alt="Pacebar taskbar widget and panel on Windows, dark mode" width="400"> |
+| **Settings** | <img src="assets/readme/settings-light.jpg" alt="Pacebar Settings window on the Accounts page, with two Claude accounts and ChatGPT, light mode" width="400"> | <img src="assets/readme/settings-dark.jpg" alt="Pacebar Settings window on the Accounts page, with two Claude accounts and ChatGPT, dark mode" width="400"> |
 
 ## Several Claude accounts at once
 
@@ -58,6 +59,8 @@ widget and the Dock icons.
 - **Dock overlay (macOS).** Usage drawn on each provider's app icon: Claude, Codex, Cursor, OpenCode and Kiro.
   Needs Accessibility permission.
 - **Per-surface settings.** The menu bar and the Dock can each show their own providers and colors.
+- **Settings with search.** General, Accounts, Providers and the widget pages (metrics, menu bar or taskbar,
+  Dock, colors) in one window. Type in the search box to jump to any of them.
 - **Sign in inside the app.** Add accounts in Settings → Accounts with browser sign-in, device code or API key.
   No CLI files needed.
 - **One click.** The menu bar or tray icon opens the panel. The power button in the panel quits.
@@ -83,7 +86,7 @@ Sign in from Settings → Accounts:
 - **[OpenRouter](docs/providers/openrouter.md)**: balance, spend history, key limits
 - **[Z.ai](docs/providers/zai.md)**: session, weekly, web searches
 
-Read from local files (turn on in Settings → Plugins):
+Read from local files (turn on in Settings → Providers):
 
 - **[Factory / Droid](docs/providers/factory.md)**: standard and premium tokens
 - **[JetBrains AI Assistant](docs/providers/jetbrains-ai-assistant.md)**: quota, remaining

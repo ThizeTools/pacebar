@@ -23,7 +23,7 @@ export function Panel({ windows, forwardedRef }: { windows: boolean; forwardedRe
       {!windows && <div className="tray-arrow" />}
       <div
         className={cn(
-          "relative bg-card rounded-xl overflow-hidden select-none w-full border flex flex-col",
+          "relative bg-settings-bg rounded-xl overflow-hidden select-none w-full border flex flex-col",
           windows ? "shadow-none" : "shadow-lg"
         )}
         // Windows: the native window carries the flyout shadow in the real app; here it is drawn on the panel.
@@ -40,15 +40,17 @@ export function Panel({ windows, forwardedRef }: { windows: boolean; forwardedRe
             anchor={windows ? "bottom" : "top"}
             onQuit={noop}
           />
-          <div className="flex-1 flex flex-col px-3 pt-2 pb-1.5 min-w-0 bg-card dark:bg-muted/50">
+          <div className="flex-1 flex flex-col px-2.5 pt-2.5 pb-1.5 min-w-0 bg-settings-bg">
             <div className="relative flex-1 min-h-0">
               <div className="h-full overflow-y-auto scrollbar-none">
-                <OverviewPage
-                  plugins={PANEL_PLUGINS}
-                  resetTimerDisplayMode="relative"
-                  onRetryPlugin={noop}
-                  onResetTimerDisplayModeToggle={noop}
-                />
+                <div className="pb-2.5">
+                  <OverviewPage
+                    plugins={PANEL_PLUGINS}
+                    resetTimerDisplayMode="relative"
+                    onRetryPlugin={noop}
+                    onResetTimerDisplayModeToggle={noop}
+                  />
+                </div>
               </div>
             </div>
             <PanelFooter

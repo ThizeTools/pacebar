@@ -54,8 +54,10 @@ describe("OverviewPage", () => {
         lastUpdatedAt: null,
       },
     ]
-    render(<OverviewPage plugins={plugins} displayMode="used" resetTimerDisplayMode="relative" />)
+    const { container } = render(<OverviewPage plugins={plugins} displayMode="used" resetTimerDisplayMode="relative" />)
     expect(screen.getByText("Alpha")).toBeInTheDocument()
+    expect(container.firstElementChild).toHaveClass("space-y-2.5")
+    expect(container.firstElementChild!.firstElementChild).toHaveClass("bg-settings-group")
   })
 
   it("only shows overview-scoped lines", () => {

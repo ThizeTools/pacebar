@@ -1,4 +1,5 @@
-// README screenshot harness: ?scene=menubar|dock|windows&theme=light|dark renders one fully fictional 1200x750 scene.
+// README screenshot harness: ?scene=menubar|dock|windows|settings&theme=light|dark renders one fully fictional 1200x750
+// scene (settings also takes &page=<settings page>&os=windows).
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 import "@/index.css"
@@ -28,13 +29,19 @@ import {
 } from "./desktop"
 import { DOCK_PROVIDER_IDS, OPENCODE_ID, PLUGINS_META, PERSONAL_ID, WIDGET_PROVIDER_IDS, WORK_ID, buildPayload } from "./fixtures"
 import { MAC_BOTTOM_PAD, PANEL_WIDTH, Panel } from "./panel"
+import { SETTINGS_HEIGHT, SETTINGS_WIDTH, SettingsWindow, installSettingsBackend } from "./settings"
 
 const params = new URLSearchParams(location.search)
 const scene = params.get("scene") ?? "menubar"
 const theme: Theme = params.get("theme") === "dark" ? "dark" : "light"
 
+// Settings scene: which page (?page=general|accounts|menubar|...) and which OS frame (?os=windows).
+const settingsPage = params.get("page") ?? "general"
+const windowsOs = scene === "windows" || params.get("os") === "windows"
+
 // The components pick their platform look from navigator.platform (arrow, nav side, Claude Desktop button).
-Object.defineProperty(navigator, "platform", { get: () => (scene === "windows" ? "Win32" : "MacIntel"), configurable: true })
+Object.defineProperty(navigator, "platform", { get: () => (windowsOs ? "Win32" : "MacIntel"), configurable: true })
+if (scene === "settings") installSettingsBackend()
 document.documentElement.classList.toggle("dark", theme === "dark")
 
 const icons = Object.fromEntries(
@@ -247,7 +254,19 @@ function WindowsScene() {
   )
 }
 
+/** The Settings window over the desktop wallpaper, centered like the app opens it. */
+function SettingsScene() {
+  return (
+    <Stage wallpaper={windowsOs ? <WindowsWallpaper theme={theme} /> : <MacWallpaper theme={theme} />}>
+      <div className="absolute" style={{ left: (SCENE_WIDTH - SETTINGS_WIDTH) / 2, top: (SCENE_HEIGHT - SETTINGS_HEIGHT) / 2 + 8 }}>
+        <SettingsWindow page={settingsPage} windows={windowsOs} onReady={() => void markReady()} />
+      </div>
+    </Stage>
+  )
+}
+
 function Scene() {
+  if (scene === "settings") return <SettingsScene />
   if (scene === "windows") return <WindowsScene />
   return <MenuBarScene withPanel={scene !== "dock"} />
 }

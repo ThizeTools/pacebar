@@ -43,6 +43,9 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-page-accent: var(--page-accent);
+  --color-settings-bg: var(--settings-bg);
+  --color-settings-sidebar: var(--settings-sidebar);
+  --color-settings-group: var(--settings-group);
   --color-green-500: var(--green-500);
   --color-yellow-500: var(--yellow-500);
   --color-red-500: var(--red-500);
@@ -85,6 +88,11 @@
   /* Brand accent (Pacebar amber), darker on white so the icon keeps contrast */
   --page-accent: #C98200;
 
+  /* Settings window surfaces */
+  --settings-bg: #f5f5f7;
+  --settings-sidebar: #ebebee;
+  --settings-group: #ffffff;
+
   /* Tailwind green/yellow/red-500 (light: stock defaults) */
   --green-500: oklch(0.723 0.219 142.37);
   --yellow-500: oklch(0.795 0.184 86.047);
@@ -126,6 +134,11 @@
 
   /* Brand accent (Pacebar amber) */
   --page-accent: #FFB020;
+
+  /* Settings window surfaces */
+  --settings-bg: #1c1c1e;
+  --settings-sidebar: #232325;
+  --settings-group: #2a2a2c;
 
   /* Tailwind green/yellow/red-500, brightened for the dark background.
      Green stays a plain green so "healthy" never reads as the amber brand. */
@@ -170,6 +183,9 @@ body,
   border-bottom: 7px solid var(--border);
   position: relative;
   flex-shrink: 0;
+  /* Overlaps the panel's top border by 1px and paints over it, so the arrow and the panel read as one shape. */
+  margin-bottom: -1px;
+  z-index: 1;
 }
 .tray-arrow::after {
   content: "";
@@ -180,7 +196,7 @@ body,
   height: 0;
   border-left: 6px solid transparent;
   border-right: 6px solid transparent;
-  border-bottom: 6px solid var(--card);
+  border-bottom: 6px solid var(--settings-bg);
 }
 
 /* Shimmer animation for progress bars refreshing with stale data */

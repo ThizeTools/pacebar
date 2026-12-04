@@ -110,7 +110,7 @@ export function AppShell({
       {!isWindows && <div className="tray-arrow" data-tauri-drag-region />}
       <div
         className={cn(
-          "relative bg-card rounded-xl overflow-hidden select-none w-full border flex flex-col",
+          "relative bg-settings-bg rounded-xl overflow-hidden select-none w-full border flex flex-col",
           isWindows ? "shadow-none" : "shadow-lg"
         )}
         style={maxPanelHeightPx ? { maxHeight: `${maxPanelHeightPx - panelHeightOverheadPx}px` } : undefined}
@@ -126,21 +126,24 @@ export function AppShell({
             anchor={panelAnchor}
             onQuit={() => setShowQuitConfirm(true)}
           />
-          <div className="flex-1 flex flex-col px-3 pt-2 pb-1.5 min-w-0 bg-card dark:bg-muted/50">
+          <div className="flex-1 flex flex-col px-2.5 pt-2.5 pb-1.5 min-w-0 bg-settings-bg">
             <div className="relative flex-1 min-h-0">
               <div ref={scrollRef} className="h-full overflow-y-auto scrollbar-none">
-                <AppContent
-                  {...appContentProps}
-                  pluginsReady={pluginsReady}
-                  pluginLoadError={pluginLoadError}
-                  onRetryPluginLoad={onRetryPluginLoad}
-                  displayPlugins={displayPlugins}
-                  settingsPlugins={settingsPlugins}
-                  selectedPlugin={selectedPlugin}
-                />
+                {/* Bottom gap so the last card doesn't touch the footer line. */}
+                <div className="pb-2.5">
+                  <AppContent
+                    {...appContentProps}
+                    pluginsReady={pluginsReady}
+                    pluginLoadError={pluginLoadError}
+                    onRetryPluginLoad={onRetryPluginLoad}
+                    displayPlugins={displayPlugins}
+                    settingsPlugins={settingsPlugins}
+                    selectedPlugin={selectedPlugin}
+                  />
+                </div>
               </div>
               <div
-                className={`pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-card dark:from-muted/50 to-transparent transition-opacity duration-200 ${canScrollDown ? "opacity-100" : "opacity-0"}`}
+                className={`pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-settings-bg to-transparent transition-opacity duration-200 ${canScrollDown ? "opacity-100" : "opacity-0"}`}
               />
             </div>
             <PanelFooter

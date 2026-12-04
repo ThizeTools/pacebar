@@ -17,6 +17,12 @@ fn open_now(app_handle: &AppHandle) {
         return;
     };
     apply_rounded_corners(&window);
+    // macOS: overlay title bar, so the page (sidebar included) runs under the
+    // traffic lights and no title bar row is left. Applied here and not at setup:
+    // `set_decorations(true)` sets its style mask asynchronously and that mask has
+    // no FullSizeContentView, so an overlay set right after it is undone.
+    #[cfg(target_os = "macos")]
+    let _ = window.set_title_bar_style(tauri::TitleBarStyle::Overlay);
     // Hides the panel (it would float over Settings) and switches to Regular.
     #[cfg(target_os = "macos")]
     crate::macos_dock::prepare_for_settings(app_handle);

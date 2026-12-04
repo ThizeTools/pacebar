@@ -62,7 +62,7 @@ describe("ui components", () => {
     expect(marker).toBeTruthy()
     expect(marker?.style.left).toBe("100%")
     expect(marker?.style.transform).toBe("translateX(-100%)")
-    expect(marker).toHaveClass("bg-muted-foreground", "w-1", "ring-background/50")
+    expect(marker).toHaveClass("bg-page-accent", "w-0.5", "-top-[3px]", "-bottom-[3px]")
 
     rerender(<Progress value={25} markerValue={-10} />)
     marker = container.querySelector<HTMLElement>('[data-slot="progress-marker"]')
@@ -86,9 +86,11 @@ describe("ui components", () => {
     expect(marker).toBeTruthy()
     expect(marker?.style.left).toBe("99%")
 
+    // Shown at 0% used, hidden at 100%
     rerender(<Progress value={0} markerValue={50} />)
     marker = container.querySelector<HTMLElement>('[data-slot="progress-marker"]')
-    expect(marker).toBeNull()
+    expect(marker).toBeTruthy()
+    expect(marker?.style.left).toBe("50%")
 
     rerender(<Progress value={100} markerValue={50} />)
     marker = container.querySelector<HTMLElement>('[data-slot="progress-marker"]')
@@ -97,6 +99,21 @@ describe("ui components", () => {
     rerender(<Progress value={25} markerValue={Number.NaN} />)
     marker = container.querySelector<HTMLElement>('[data-slot="progress-marker"]')
     expect(marker).toBeNull()
+  })
+
+  it("lets indicatorClassName replace the default fill and indicatorColor win over it", () => {
+    const { container, rerender } = render(<Progress value={40} />)
+    const fill = () => container.querySelector<HTMLElement>('[role="progressbar"] > div > div')!
+    expect(fill()).toHaveClass("bg-primary")
+
+    rerender(<Progress value={40} indicatorClassName="bg-green-500" />)
+    expect(fill()).toHaveClass("bg-green-500")
+    expect(fill()).not.toHaveClass("bg-primary")
+
+    rerender(<Progress value={40} indicatorClassName="bg-green-500" indicatorColor="#123456" />)
+    expect(fill()).not.toHaveClass("bg-green-500")
+    expect(fill()).not.toHaveClass("bg-primary")
+    expect(fill().style.backgroundColor).toBe("rgb(18, 52, 86)")
   })
 
   it("renders shimmer overlay only when refreshing", () => {

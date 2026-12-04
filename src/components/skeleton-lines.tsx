@@ -25,7 +25,7 @@ function SkeletonProgress({ label }: { label: string }) {
   return (
     <div>
       <div className="text-sm font-medium mb-1.5">{label}</div>
-      <Skeleton className="h-3 w-full rounded-full" />
+      <Skeleton className="h-2 w-full rounded-full" />
       <div className="flex justify-between items-center mt-1.5">
         <Skeleton className="h-4 w-12" />
         <Skeleton className="h-4 w-24" />

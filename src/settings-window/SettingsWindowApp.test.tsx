@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi, beforeEach } from "vitest"
@@ -81,6 +81,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   isTauri: state.isTauriMock,
 }))
 
+vi.mock("@tauri-apps/api/app", () => ({ getVersion: vi.fn(async () => "1.2.3") }))
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     minimize: state.minimizeMock,
@@ -152,7 +153,7 @@ vi.mock("@/lib/settings", async () => {
 
 import { SettingsWindowApp } from "@/settings-window/SettingsWindowApp"
 
-const openTab = (name: "General" | "Plugins" | "Widget") =>
+const openTab = (name: "General" | "Providers" | "Metrics" | "Menu Bar") =>
   userEvent.click(screen.getByRole("tab", { name }))
 
 describe("SettingsWindowApp", () => {
@@ -240,13 +241,15 @@ describe("SettingsWindowApp", () => {
     state.emitMock.mockResolvedValue(undefined)
   })
 
-  it("renders the title bar and key section headings", async () => {
+  it("renders the sidebar and key section headings, with no title bar row", async () => {
     render(<SettingsWindowApp />)
-    expect(await screen.findByText("Pacebar Settings")).toBeInTheDocument()
-    expect(await screen.findByText("Reset Timers")).toBeInTheDocument()
+    expect(await screen.findByRole("navigation", { name: "Settings" })).toBeInTheDocument()
+    expect(screen.queryByText("Pacebar Settings")).not.toBeInTheDocument()
+    expect(await screen.findByText("Reset timers")).toBeInTheDocument()
     expect(screen.queryByText("Usage Mode")).not.toBeInTheDocument()
-    await openTab("Widget")
-    expect(await screen.findByTestId("widget-layout-hybrid")).toBeInTheDocument()
+    await openTab("Metrics")
+    expect(await screen.findByTestId("widget-providers")).toBeInTheDocument()
+    expect(await screen.findByText("1.2.3")).toBeInTheDocument()
   })
 
   it("saves the theme mode when selecting Dark", async () => {
@@ -257,14 +260,13 @@ describe("SettingsWindowApp", () => {
 
   it("persists and broadcasts when toggling a plugin", async () => {
     render(<SettingsWindowApp />)
-    // Wait for bootstrap to finish so the Plugins list is populated.
-    await screen.findByRole("tab", { name: "Plugins" })
-    await openTab("Plugins")
+    // Wait for bootstrap to finish so the Providers list is populated.
+    await screen.findByRole("tab", { name: "Providers" })
+    await openTab("Providers")
     await screen.findByText("Alpha")
     state.emitMock.mockClear()
     state.savePluginSettingsMock.mockClear()
-    const checkboxes = await screen.findAllByRole("checkbox")
-    await userEvent.click(checkboxes[checkboxes.length - 1])
+    await userEvent.click(await screen.findByRole("switch", { name: "Enable Beta" }))
     await waitFor(() => expect(state.savePluginSettingsMock).toHaveBeenCalled())
     await waitFor(() => expect(state.emitMock).toHaveBeenCalledWith(
       "settings:plugins-changed",
@@ -282,9 +284,22 @@ describe("SettingsWindowApp", () => {
     expect(await screen.findByRole("tab", { name: "Accounts" })).toHaveAttribute("aria-selected", "true")
   })
 
+  it("maps the old tab ids of the open-tab event to their new pages", async () => {
+    render(<SettingsWindowApp />)
+    await screen.findByRole("tab", { name: "Providers" })
+    act(() => {
+      state.eventHandlers["settings:open-tab"]?.({ payload: { tab: "plugins" } })
+    })
+    expect(await screen.findByRole("tab", { name: "Providers" })).toHaveAttribute("aria-selected", "true")
+    act(() => {
+      state.eventHandlers["settings:open-tab"]?.({ payload: { tab: "widget" } })
+    })
+    expect(await screen.findByRole("tab", { name: "Menu Bar" })).toHaveAttribute("aria-selected", "true")
+  })
+
   it("reloads the plugin list when an account is added", async () => {
     render(<SettingsWindowApp />)
-    await openTab("Plugins")
+    await openTab("Providers")
     await screen.findByText("Alpha")
     await waitFor(() => expect(state.eventHandlers["accounts:changed"]).toBeDefined())
 
@@ -307,8 +322,8 @@ describe("SettingsWindowApp", () => {
 
   it("saves the widget metrics of a provider when a metric is unchecked", async () => {
     render(<SettingsWindowApp />)
-    await screen.findByRole("tab", { name: "Widget" })
-    await openTab("Widget")
+    await screen.findByRole("tab", { name: "Metrics" })
+    await openTab("Metrics")
     // Alpha's default selection is its only progress metric, Weekly.
     await userEvent.click(await screen.findByLabelText("Weekly"))
     expect(state.saveWidgetProviderMetricsMock).toHaveBeenCalledWith({ a: [] })
@@ -316,27 +331,24 @@ describe("SettingsWindowApp", () => {
 
   it("invokes set_widget_visible when toggling the taskbar widget", async () => {
     render(<SettingsWindowApp />)
-    await screen.findByRole("tab", { name: "Widget" })
-    await openTab("Widget")
-    await screen.findByTestId("widget-layout-hybrid")
-    await userEvent.click(screen.getByRole("tab", { name: "Menu Bar" }))
-    await userEvent.click(await screen.findByText("Show widget in menu bar"))
+    await screen.findByRole("tab", { name: "Menu Bar" })
+    await openTab("Menu Bar")
+    await userEvent.click(await screen.findByRole("switch", { name: "Show widget in menu bar" }))
     await waitFor(() =>
       expect(state.invokeMock).toHaveBeenCalledWith("set_widget_visible", { visible: true })
     )
   })
 
-  it("updates the visibility checkbox when the widget is toggled elsewhere", async () => {
+  it("updates the visibility switch when the widget is toggled elsewhere", async () => {
     render(<SettingsWindowApp />)
-    await screen.findByRole("tab", { name: "Widget" })
-    await openTab("Widget")
-    await userEvent.click(await screen.findByRole("tab", { name: "Menu Bar" }))
-    const label = (await screen.findByText("Show widget in menu bar")).closest("label")!
-    expect(within(label).getByRole("switch")).toHaveAttribute("aria-checked", "false")
+    await screen.findByRole("tab", { name: "Menu Bar" })
+    await openTab("Menu Bar")
+    const toggle = await screen.findByRole("switch", { name: "Show widget in menu bar" })
+    expect(toggle).toHaveAttribute("aria-checked", "false")
     await waitFor(() => expect(state.eventHandlers["widget:visibility"]).toBeDefined())
     act(() => state.eventHandlers["widget:visibility"]({ payload: true }))
     await waitFor(() =>
-      expect(within(label).getByRole("switch")).toHaveAttribute("aria-checked", "true")
+      expect(screen.getByRole("switch", { name: "Show widget in menu bar" })).toHaveAttribute("aria-checked", "true")
     )
   })
 })

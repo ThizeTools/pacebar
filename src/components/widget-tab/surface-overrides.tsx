@@ -93,7 +93,7 @@ export function SurfaceOverrides({ model, surface, overrides, onChange }: Surfac
 
   return (
     <div
-      className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border/60 bg-card"
+      className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60 bg-settings-group"
       data-testid={`surface-overrides-${surface}`}
     >
       <h3 className="px-3 pt-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -101,7 +101,7 @@ export function SurfaceOverrides({ model, surface, overrides, onChange }: Surfac
       </h3>
       <OverrideRow
         title="Own providers"
-        description="Off: uses the Providers tab."
+        description="Off: uses the Metrics page."
         checked={own !== null}
         onCheckedChange={(on) =>
           onChange({
@@ -118,7 +118,7 @@ export function SurfaceOverrides({ model, surface, overrides, onChange }: Surfac
       </OverrideRow>
       <OverrideRow
         title="Own colors"
-        description="Off: uses the Colors tab. Pace thresholds always come from Colors."
+        description="Off: uses the Colors page. Pace thresholds always come from Colors."
         checked={ownColors !== null}
         onCheckedChange={(on) =>
           onChange({

@@ -18,26 +18,7 @@ import {
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 
-/** Pacebar logo: session and weekly bars with the pace marker. */
-function PacebarIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      className={className}
-    >
-      <rect x="2.5" y="4.5" width="19" height="5.5" rx="2.75" />
-      <rect x="2.5" y="14" width="19" height="5.5" rx="2.75" />
-      <path d="M5.5 7.25h7" />
-      <path d="M5.5 16.75h4" />
-      <path d="M15.5 2.5v19" />
-    </svg>
-  )
-}
+import { PacebarIcon } from "@/components/pacebar-icon"
 import { cn } from "@/lib/utils"
 import { getIconColor } from "@/lib/color"
 import { useDarkMode } from "@/hooks/use-dark-mode"
@@ -84,11 +65,8 @@ function NavButton({ isActive, onClick, onContextMenu, children, "aria-label": a
       onContextMenu={onContextMenu}
       aria-label={ariaLabel}
       className={cn(
-        "relative flex items-center justify-center w-full p-2.5 transition-colors",
-        "hover:bg-accent",
-        isActive
-          ? "text-foreground before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-0.5 before:bg-page-accent before:rounded-full"
-          : "text-muted-foreground",
+        "relative mx-1.5 flex items-center justify-center rounded-lg p-2 transition-colors",
+        isActive ? "bg-page-accent/15 text-foreground" : "text-muted-foreground hover:bg-foreground/5",
         className
       )}
     >
@@ -132,7 +110,7 @@ function SortableNavPlugin({ plugin, isActive, isDark, onClick, onContextMenu }:
         <span
           role="img"
           aria-label={plugin.name}
-          className="size-6 inline-block"
+          className="size-5 inline-block"
           style={{
             backgroundColor: getIconColor(plugin.brandColor, isDark),
             WebkitMaskImage: `url(${plugin.iconUrl})`,
@@ -235,12 +213,12 @@ export function SideNav({
       }}
       aria-label="Settings"
     >
-      <Settings className="size-6" />
+      <Settings className="size-5" />
     </NavButton>
   )
 
   const pluginIcons = (
-    <div className="flex min-h-0 flex-col overflow-y-auto scrollbar-none">
+    <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto scrollbar-none">
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={plugins.map((p) => p.id)} strategy={verticalListSortingStrategy}>
           {plugins.map((plugin) => (
@@ -260,13 +238,13 @@ export function SideNav({
 
   const homeButton = (
     <NavButton isActive={activeView === "home"} onClick={() => onViewChange("home")} aria-label="Home">
-      <PacebarIcon className="size-6 text-page-accent" />
+      <PacebarIcon className="size-5 text-page-accent" />
     </NavButton>
   )
 
   // Same icon order on both sides (Settings, plugins, Home); the group hugs the bar the panel hangs from.
   const icons = (
-    <div className="flex min-h-0 flex-col">
+    <div className="flex min-h-0 flex-col gap-0.5">
       {settingsButton}
       {pluginIcons}
       {homeButton}
@@ -275,13 +253,13 @@ export function SideNav({
 
   const quitButton = onQuit && (
     <NavButton isActive={false} onClick={onQuit} aria-label="Quit" className="hover:text-destructive">
-      <Power className="size-6" />
+      <Power className="size-5" />
     </NavButton>
   )
 
   // Icons hug the bar; Quit sits at the opposite end.
   return (
-    <nav className="flex flex-col w-12 border-r bg-muted/50 dark:bg-card py-3">
+    <nav className="flex flex-col w-12 gap-0.5 border-r border-border/60 bg-settings-sidebar py-2">
       {anchor === "bottom" ? quitButton : icons}
       <div className="flex-1" />
       {anchor === "bottom" ? icons : quitButton}

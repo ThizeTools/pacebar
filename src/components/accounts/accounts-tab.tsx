@@ -3,6 +3,7 @@ import { AccountList } from "@/components/accounts/account-list"
 import { AddAccountPicker } from "@/components/accounts/add-account-picker"
 import { ApiKeyForm } from "@/components/accounts/api-key-form"
 import { LoginDialog } from "@/components/accounts/login-dialog"
+import { SettingsGroup, SettingsPageHeader } from "@/components/settings/settings-ui"
 import { Button } from "@/components/ui/button"
 import { useAccountLogin } from "@/hooks/app/use-account-login"
 import { useAccounts } from "@/hooks/app/use-accounts"
@@ -23,33 +24,40 @@ export function AccountsTab() {
 
   return (
     <section>
-      <h3 className="text-lg font-semibold mb-0">Accounts</h3>
-      <p className="text-sm text-muted-foreground mb-2">Sign in to the services you use</p>
+      <SettingsPageHeader
+        title="Accounts"
+        description="Sign in to the services you use"
+        action={
+          <Button type="button" size="sm" disabled={providers === null} onClick={() => setPickerOpen(true)}>
+            Add account
+          </Button>
+        }
+      />
 
       {error ? (
-        <div className="mb-2 flex items-center gap-2">
-          <p role="alert" className="text-sm text-destructive">Failed to load accounts</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void refresh()}>
-            Retry
-          </Button>
-        </div>
+        <SettingsGroup>
+          <div className="flex min-h-11 items-center gap-2 px-3.5 py-2">
+            <p role="alert" className="text-[13px] text-destructive">Failed to load accounts</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => void refresh()}>
+              Retry
+            </Button>
+          </div>
+        </SettingsGroup>
       ) : null}
 
       {accounts && providers ? (
         accounts.length === 0 ? (
-          <p className="text-sm text-muted-foreground mb-2">No accounts yet</p>
+          <SettingsGroup>
+            <p className="flex min-h-11 items-center px-3.5 py-2 text-[13px] text-muted-foreground">No accounts yet</p>
+          </SettingsGroup>
         ) : (
-          <div className="mb-2">
-            <AccountList accounts={accounts} providers={providers} />
-          </div>
+          <AccountList accounts={accounts} providers={providers} />
         )
       ) : error ? null : (
-        <p className="text-sm text-muted-foreground mb-2">Loading accounts...</p>
+        <SettingsGroup>
+          <p className="flex min-h-11 items-center px-3.5 py-2 text-[13px] text-muted-foreground">Loading accounts...</p>
+        </SettingsGroup>
       )}
-
-      <Button type="button" size="sm" disabled={providers === null} onClick={() => setPickerOpen(true)}>
-        Add account
-      </Button>
 
       {pickerOpen && providers ? (
         <AddAccountPicker providers={providers} onPick={handlePick} onClose={() => setPickerOpen(false)} />

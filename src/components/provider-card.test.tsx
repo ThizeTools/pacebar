@@ -100,9 +100,14 @@ describe("ProviderCard", () => {
     )
     expect(screen.getByText("Label")).toBeInTheDocument()
     expect(screen.getByText("Pro")).toBeInTheDocument()
-    expect(screen.getByText("Used 32% · Left 68%")).toBeInTheDocument()
-    expect(screen.getByText("Used $12.34 · Left $87.66")).toBeInTheDocument()
-    expect(screen.getByText("Used 342 credits · Left 658 credits")).toBeInTheDocument()
+    expect(screen.getByText("32%")).toBeInTheDocument()
+    expect(screen.getByText("Left 68%")).toBeInTheDocument()
+    expect(screen.getByText("$12.34")).toBeInTheDocument()
+    expect(screen.getByText("Left $87.66")).toBeInTheDocument()
+    expect(screen.getByText("342 credits")).toBeInTheDocument()
+    expect(screen.getByText("Left 658 credits")).toBeInTheDocument()
+    // No period known → no expected amount next to the used value
+    expect(screen.queryByTitle("Expected by now")).not.toBeInTheDocument()
   })
 
   it("renders quick links and opens URL", async () => {
@@ -157,7 +162,8 @@ describe("ProviderCard", () => {
         ]}
       />
     )
-    expect(screen.getByText("Used 42% · Left 58%")).toBeInTheDocument()
+    expect(screen.getByText("42%")).toBeInTheDocument()
+    expect(screen.getByText("Left 58%")).toBeInTheDocument()
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "42")
   })
 
@@ -182,7 +188,11 @@ describe("ProviderCard", () => {
       />
     )
     // Half the period elapsed → expected 50%, drift +10%.
-    expect(screen.getByText("Used 60% · Left 40% · Drift +10% · Expected 50%")).toBeInTheDocument()
+    expect(screen.getByText("Left 40% · Drift +10%")).toBeInTheDocument()
+    const used = screen.getByText("60%")
+    expect(used.nextElementSibling).toHaveAttribute("title", "Expected by now")
+    expect(used.nextElementSibling?.textContent).toBe(" / 50%")
+    expect(screen.queryByText(/Used /)).not.toBeInTheDocument()
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60")
     vi.useRealTimers()
   })
@@ -207,7 +217,8 @@ describe("ProviderCard", () => {
         ]}
       />
     )
-    expect(screen.getByText("Used 30% · Left 70% · Drift -20% · Expected 50%")).toBeInTheDocument()
+    expect(screen.getByText("Left 70% · Drift -20%")).toBeInTheDocument()
+    expect(screen.getByTitle("Expected by now").textContent).toBe(" / 50%")
     vi.useRealTimers()
   })
 
@@ -553,8 +564,20 @@ describe("ProviderCard", () => {
     expect(markers).toHaveLength(3)
     for (const marker of markers) {
       expect(marker.style.left).toBe("50%")
-      expect(marker).toHaveClass("bg-muted-foreground")
+      expect(marker).toHaveClass("bg-page-accent")
     }
+
+    // Pill text + fill color per pace status
+    expect(screen.getByLabelText("Plenty of room")).toHaveTextContent("Ahead")
+    expect(screen.getByLabelText("Right on target")).toHaveTextContent("On pace")
+    expect(screen.getByLabelText("Will run out")).toHaveTextContent("Behind")
+    const fills = Array.from(
+      document.querySelectorAll<HTMLElement>('[role="progressbar"] > div > div')
+    )
+    expect(fills[0]).toHaveClass("bg-green-500")
+    expect(fills[1]).toHaveClass("bg-yellow-500")
+    expect(fills[2]).toHaveClass("bg-red-500")
+    expect(fills[2]).not.toHaveClass("bg-primary")
     vi.useRealTimers()
   })
 
@@ -578,8 +601,10 @@ describe("ProviderCard", () => {
         ]}
       />
     )
-    expect(screen.getByLabelText("Limit reached")).toBeInTheDocument()
-    expect(screen.getByText("Limit reached")).toBeInTheDocument()
+    const pill = screen.getByLabelText("Limit reached")
+    expect(pill).toHaveTextContent("Limit reached")
+    expect(pill).toHaveClass("text-red-600")
+    expect(document.querySelector<HTMLElement>('[role="progressbar"] > div > div')).toHaveClass("bg-red-500")
     expect(screen.queryByText(/in deficit/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/runs out in/i)).not.toBeInTheDocument()
     vi.useRealTimers()
@@ -705,15 +730,29 @@ describe("ProviderCard", () => {
     vi.useRealTimers()
   })
 
-  it("omits separator when disabled", () => {
+  it("renders a grouped card with one section per progress line", () => {
     const { container } = render(
       <ProviderCard
-        name="NoSep"
-        showSeparator={false}
-        lines={[{ type: "text", label: "Label", value: "Value" }]}
+        name="Card"
+        lines={[
+          { type: "progress", label: "Session", used: 10, limit: 100, format: { kind: "percent" } },
+          { type: "progress", label: "Weekly", used: 20, limit: 100, format: { kind: "percent" } },
+          { type: "text", label: "Email", value: "a@b.c" },
+          { type: "text", label: "Region", value: "us" },
+        ]}
       />
     )
+    const root = container.firstElementChild as HTMLElement
+    expect(root).toHaveClass("overflow-hidden", "rounded-xl", "border", "border-border/60", "bg-settings-group")
     expect(within(container).queryAllByRole("separator")).toHaveLength(0)
+    const sections = root.querySelectorAll(":scope > div.border-t")
+    // 2 progress sections + 1 text group section
+    expect(sections).toHaveLength(3)
+    expect(sections[2]).toHaveClass("space-y-1")
+    expect(sections[0]).toHaveTextContent("Session")
+    expect(sections[1]).toHaveTextContent("Weekly")
+    expect(sections[2]).toHaveTextContent("Email")
+    expect(sections[2]).toHaveTextContent("Region")
   })
 
   it("filters lines by scope=overview", () => {
@@ -792,7 +831,7 @@ describe("ProviderCard", () => {
     )
     // Real data stays on screen — no skeleton swap
     expect(screen.getByText("Value")).toBeInTheDocument()
-    expect(screen.getByText("Used 32% · Left 68%")).toBeInTheDocument()
+    expect(screen.getByText("Left 68%")).toBeInTheDocument()
     // Progress bar shows shimmer overlay
     expect(document.querySelector('[data-slot="progress-refreshing"]')).toBeTruthy()
   })
@@ -842,7 +881,7 @@ describe("ProviderCard", () => {
       />
     )
     // Stale data still visible
-    expect(screen.getByText("Used 40% · Left 60%")).toBeInTheDocument()
+    expect(screen.getByText("Left 60%")).toBeInTheDocument()
     // Inline warning shown (not the full PluginError alert) — error text appears
     // in both the trigger and the tooltip content via our mocked Tooltip
     expect(screen.getAllByText("Couldn't update data. Try again?").length).toBeGreaterThan(0)
