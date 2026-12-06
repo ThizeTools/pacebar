@@ -1,5 +1,7 @@
 #[cfg(target_os = "macos")]
 mod app_nap;
+#[cfg(target_os = "macos")]
+mod bundle_rename;
 mod config;
 #[cfg(target_os = "macos")]
 mod macos_dock;
@@ -462,6 +464,10 @@ pub fn run() {
     let runtime = tokio::runtime::Runtime::new().expect("Failed to create Tokio runtime");
     let _guard = runtime.enter();
 
+    let context = tauri::generate_context!();
+    #[cfg(target_os = "macos")]
+    bundle_rename::run(&context.package_info().name);
+
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_aptabase::Builder::new("A-US-6435241436").build())
@@ -616,7 +622,7 @@ pub fn run() {
 
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application")
         .run(|_app_handle, event| match event {
             // Dock icon click (only present while Settings is open): bring Settings forward.
