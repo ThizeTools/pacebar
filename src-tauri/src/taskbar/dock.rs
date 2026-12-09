@@ -22,13 +22,29 @@ use std::time::{Duration, Instant};
 use tauri::AppHandle;
 
 /// Why the loop was woken before its timeout.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Wake {
     /// The payload changed: tick now, without speeding up the polling.
     Payload,
     /// An app launched or quit: the Dock is about to animate, so poll fast until it settles (see `Burst`).
     Burst,
+    /// A copy of an app came to the front (see `Click`).
+    Activated(Click),
 }
+
+/// An app came to the front right after a mouse click at (x, y), AX coordinates: when the point is on one of the app's
+/// Dock tiles, the user clicked that tile, so it shows this process.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Click {
+    pid: i32,
+    x: f64,
+    y: f64,
+    at: Instant,
+}
+
+/// An activation counts as a Dock click only this soon after a mouse click (a Cmd-Tab with the mouse resting on a
+/// tile is no click), and a click is dropped when it waited this long for a Dock read.
+const CLICK_MAX_AGE: Duration = Duration::from_secs(1);
 
 /// Wakes the loop early (a payload update arrived, or an app launched/quit).
 static WAKE: OnceLock<mpsc::Sender<Wake>> = OnceLock::new();
@@ -95,6 +111,17 @@ unsafe extern "C" {
 unsafe extern "C" {
     fn CGMainDisplayID() -> u32;
     fn CGDisplayBounds(display: u32) -> CgRect;
+    fn CGEventSourceSecondsSinceLastEventType(state: i32, event_type: u32) -> f64;
+}
+
+/// kCGEventSourceStateCombinedSessionState / kCGEventLeftMouseUp.
+const COMBINED_SESSION_STATE: i32 = 0;
+const LEFT_MOUSE_UP: u32 = 2;
+
+/// Seconds since the last left mouse click anywhere (no permission needed).
+fn seconds_since_click() -> f64 {
+    // SAFETY: plain CoreGraphics getter with constant arguments.
+    unsafe { CGEventSourceSecondsSinceLastEventType(COMBINED_SESSION_STATE, LEFT_MOUSE_UP) }
 }
 
 #[link(name = "CoreFoundation", kind = "framework")]
@@ -189,6 +216,13 @@ struct DockItem {
     running: bool,
     /// Claude account uuid of the process shown by this tile, when the app runs one copy per account.
     account: Option<String>,
+}
+
+impl DockItem {
+    /// Whether the point (AX coordinates) is on this item.
+    fn contains(&self, x: f64, y: f64) -> bool {
+        x >= self.x && x < self.x + self.w && y >= self.y && y < self.y + self.h
+    }
 }
 
 /// Process id of the Dock, `None` when it is not running.
@@ -367,6 +401,7 @@ pub fn start(app: AppHandle) {
             burst = burst.and_then(|b| burst_after_tick(b, changed, Instant::now()));
             match rx.recv_timeout(next_wait(burst.as_ref())) {
                 Ok(Wake::Burst) => burst = Some(Burst { started: Instant::now(), stable: 0 }),
+                Ok(Wake::Activated(click)) => worker.click = Some(click),
                 Ok(Wake::Payload) | Err(mpsc::RecvTimeoutError::Timeout) => {}
                 Err(mpsc::RecvTimeoutError::Disconnected) => break,
             }
@@ -388,12 +423,13 @@ pub fn notify() {
     }
 }
 
-/// Starts a fast-polling burst whenever an app launches or quits (the Dock adds/removes/shifts icons then).
-/// Main thread only.
+/// Starts a fast-polling burst whenever an app launches or quits (the Dock adds/removes/shifts icons then), and
+/// reports app activations right after a mouse click, with the mouse position (a click on a Dock tile). Main thread only.
 fn observe_app_launches(tx: mpsc::Sender<Wake>) {
     use block2::RcBlock;
     use objc2_app_kit::{
-        NSWorkspace, NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceDidTerminateApplicationNotification,
+        NSEvent, NSWorkspace, NSWorkspaceDidActivateApplicationNotification, NSWorkspaceDidLaunchApplicationNotification,
+        NSWorkspaceDidTerminateApplicationNotification,
     };
     use objc2_foundation::NSNotification;
     use std::ptr::NonNull;
@@ -413,6 +449,32 @@ fn observe_app_launches(tx: mpsc::Sender<Wake>) {
         // The observer must outlive the app: leak the token instead of ever removing it.
         std::mem::forget(token);
     }
+
+    let tx = tx.clone();
+    let block = RcBlock::new(move |_: NonNull<NSNotification>| {
+        if seconds_since_click() > CLICK_MAX_AGE.as_secs_f64() {
+            return;
+        }
+        let Some(app) = NSWorkspace::sharedWorkspace().frontmostApplication() else { return };
+        // Cocoa coordinates (bottom-left origin of the primary screen); AX coordinates start at the top-left.
+        let mouse = NSEvent::mouseLocation();
+        let (x, y) = (mouse.x, primary_screen_height() - mouse.y);
+        let click = Click { pid: app.processIdentifier(), x, y, at: Instant::now() };
+        let _ = tx.send(Wake::Activated(click));
+    });
+    // SAFETY: `NSWorkspaceDidActivateApplicationNotification` is a constant NSString that lives for the whole
+    // process; no object filter and no queue means the block runs on the posting thread (the main one for
+    // NSWorkspace). The center copies the block, and the block only owns a Sender, which is Send.
+    let token = unsafe {
+        center.addObserverForName_object_queue_usingBlock(
+            Some(NSWorkspaceDidActivateApplicationNotification),
+            None,
+            None,
+            &block,
+        )
+    };
+    // The observer must outlive the app: leak the token instead of ever removing it.
+    std::mem::forget(token);
 }
 
 #[derive(Default)]
@@ -434,6 +496,8 @@ struct Worker {
     last: Vec<Target>,
     /// Frames (x, y, size) of the targets of the previous successful read, to tell when the Dock moved.
     last_read: Option<Vec<(f64, f64, f64)>>,
+    /// The last activation, applied to the tile pairs on the next Dock read (see `Owners::pin`).
+    click: Option<Click>,
 }
 
 impl Worker {
@@ -499,6 +563,7 @@ impl Worker {
     /// Fills `account` of the tiles of apps that have overlays for an account: pairs the running tiles with the
     /// app's processes and reads each process's signed-in Claude account.
     fn resolve_accounts(&mut self, items: &mut [DockItem]) {
+        let click = self.click.take().filter(|click| click.at.elapsed() < CLICK_MAX_AGE);
         let mut bundles: Vec<&str> = Vec::new();
         for (overlay, want) in self.overlays.iter().zip(&self.wants) {
             if matches!(want, Want::Account(_)) {
@@ -513,8 +578,22 @@ impl Worker {
                 .collect();
             let tiles: Vec<CFType> = indices.iter().map(|&i| items[i].element.clone()).collect();
             let pids = super::dock_owners::app_pids(bundle);
-            let owners = self.owners.entry(bundle.to_string()).or_default().update(&tiles, &pids);
-            for (&i, pid) in indices.iter().zip(owners) {
+            let owners = self.owners.entry(bundle.to_string()).or_default();
+            // A click on one of the app's tiles that brought one of its copies to the front: the tile shows that copy.
+            if let Some(click) = click.filter(|click| pids.contains(&click.pid))
+                && let Some(&i) = indices.iter().find(|&&i| items[i].contains(click.x, click.y))
+            {
+                owners.pin(&items[i].element, click.pid);
+            }
+            // The app's first tile is its pinned one when the app is pinned: it shows whichever copy launched while it
+            // was free. With no pair known yet (e.g. after a restart), guess the copy with the app's own data folder.
+            let pinned = items
+                .iter()
+                .find(|item| item.bundle_id == bundle)
+                .filter(|item| item.running && super::dock_owners::pinned_in_dock(bundle))
+                .and_then(|item| super::dock_owners::main_pid(&pids).map(|pid| (item.element.clone(), pid)));
+            let found = owners.update(&tiles, &pids, pinned.as_ref().map(|(tile, pid)| (tile, *pid)));
+            for (&i, pid) in indices.iter().zip(found) {
                 items[i].account = pid.and_then(super::dock_owners::process_account);
             }
         }
@@ -669,6 +748,16 @@ mod tests {
             running: true,
             account: None,
         }
+    }
+
+    #[test]
+    fn an_item_contains_the_points_inside_its_frame() {
+        let a = item("a", 100.0);
+        assert!(a.contains(100.0, 800.0));
+        assert!(a.contains(161.9, 877.9));
+        assert!(!a.contains(162.0, 850.0));
+        assert!(!a.contains(99.9, 850.0));
+        assert!(!a.contains(130.0, 878.0));
     }
 
     fn account_item(bundle_id: &str, x: f64, account: &str) -> DockItem {
