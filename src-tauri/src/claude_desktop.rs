@@ -119,8 +119,8 @@ fn app_path() -> Result<PathBuf, String> {
     Ok(path)
 }
 
-/// macOS: `open -n` starts a new process each time; Claude hands off to the window already
-/// using that data folder. Windows: the execution alias.
+/// macOS: `open -n` starts a new process each time, even on a data folder a copy already uses
+/// (`open_claude_desktop` brings that copy forward instead). Windows: the execution alias.
 fn launcher() -> Result<Command, String> {
     if IS_MAC {
         let mut command = Command::new("/usr/bin/open");
@@ -166,6 +166,16 @@ pub fn open_claude_desktop(account_id: String) -> Result<(), String> {
     let root = profiles_root()?;
     let main_uuid = main_dir().and_then(|dir| signed_in_uuid(&dir));
     let target = pick(&uuid, main_uuid.as_deref(), &extra_dirs(&root), root.join(&account_id));
+    #[cfg(target_os = "macos")]
+    {
+        let dir = match &target {
+            Target::Main => None,
+            Target::Folder(dir) => Some(dir.as_path()),
+        };
+        if crate::taskbar::dock_owners::activate_running("com.anthropic.claudefordesktop", dir) {
+            return Ok(());
+        }
+    }
     if let Target::Folder(dir) = &target {
         std::fs::create_dir_all(dir)
             .map_err(|error| format!("Cannot create {}: {error}", dir.display()))?;

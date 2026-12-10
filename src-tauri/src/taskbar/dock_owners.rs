@@ -120,6 +120,29 @@ pub(super) fn process_account(pid: i32) -> Option<String> {
     crate::claude_desktop::signed_in_account(user_data_dir(&args).as_deref())
 }
 
+/// Whether a process with these args was started with this data folder (`None`: no `--user-data-dir`,
+/// i.e. the app's default folder).
+fn started_with(args: &[String], dir: Option<&std::path::Path>) -> bool {
+    user_data_dir(args).as_deref() == dir
+}
+
+/// Brings forward the running copy of `bundle_id` started with this data folder (`None`: the default
+/// folder). False when none runs.
+pub(crate) fn activate_running(bundle_id: &str, dir: Option<&std::path::Path>) -> bool {
+    use objc2_app_kit::NSApplicationActivationOptions;
+    for pid in app_pids(bundle_id) {
+        if !process_args(pid).is_some_and(|args| started_with(&args, dir)) {
+            continue;
+        }
+        let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid) else { continue };
+        app.unhide();
+        #[allow(deprecated)]
+        app.activateWithOptions(NSApplicationActivationOptions::ActivateAllWindows);
+        return true;
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -182,5 +205,17 @@ mod tests {
         let args = vec!["/A/Claude".to_string(), "--user-data-dir=/x/y".to_string()];
         assert_eq!(user_data_dir(&args), Some(PathBuf::from("/x/y")));
         assert_eq!(user_data_dir(&["/A/Claude".to_string()]), None);
+    }
+
+    #[test]
+    fn matches_only_the_copy_started_with_that_folder() {
+        let main = vec!["/A/Claude".to_string()];
+        let extra = vec!["/A/Claude".to_string(), "--user-data-dir=/x/y".to_string()];
+        let dir = std::path::Path::new("/x/y");
+        assert!(started_with(&main, None));
+        assert!(!started_with(&main, Some(dir)));
+        assert!(started_with(&extra, Some(dir)));
+        assert!(!started_with(&extra, None));
+        assert!(!started_with(&extra, Some(std::path::Path::new("/x/z"))));
     }
 }
