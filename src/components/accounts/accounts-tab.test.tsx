@@ -133,18 +133,21 @@ describe("AccountsTab", () => {
     )
   })
 
-  it("removes an account only after confirmation", async () => {
+  it("removes an account only after the inline confirmation", async () => {
     state.accounts = [workAccount]
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false)
+    const confirmSpy = vi.spyOn(window, "confirm")
     render(<AccountsTab />)
     await screen.findByText("work account")
 
     await userEvent.click(screen.getByRole("button", { name: "Remove work account" }))
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
     expect(state.invokeMock).not.toHaveBeenCalledWith("remove_account", expect.anything())
 
-    confirmSpy.mockReturnValue(true)
     await userEvent.click(screen.getByRole("button", { name: "Remove work account" }))
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }))
     expect(state.invokeMock).toHaveBeenCalledWith("remove_account", { id: "1a2b3c4d" })
+    // window.confirm() returns false at once in the macOS WebView, so it must not be used.
+    expect(confirmSpy).not.toHaveBeenCalled()
     confirmSpy.mockRestore()
   })
 
