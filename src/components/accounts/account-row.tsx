@@ -18,6 +18,8 @@ export function AccountRow({ account }: AccountRowProps) {
   const [draft, setDraft] = useState(account.label)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Inline confirm: window.confirm() returns false at once in the macOS WebView (it has no confirm panel).
+  const [confirming, setConfirming] = useState(false)
 
   const startEditing = () => {
     setDraft(account.label)
@@ -46,7 +48,7 @@ export function AccountRow({ account }: AccountRowProps) {
   }
 
   const handleRemove = async () => {
-    if (!window.confirm(`Remove "${account.label}"?`)) return
+    setConfirming(false)
     setBusy(true)
     setError(null)
     try {
@@ -116,16 +118,27 @@ export function AccountRow({ account }: AccountRowProps) {
           >
             <Pencil />
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Remove ${account.label}`}
-            disabled={busy}
-            onClick={() => void handleRemove()}
-          >
-            <Trash2 />
-          </Button>
+          {confirming ? (
+            <>
+              <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={() => void handleRemove()}>
+                Remove
+              </Button>
+              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Remove ${account.label}`}
+              disabled={busy}
+              onClick={() => setConfirming(true)}
+            >
+              <Trash2 />
+            </Button>
+          )}
         </div>
       )}
       {error ? <p role="alert" className="mt-1 text-xs text-destructive">{error}</p> : null}
