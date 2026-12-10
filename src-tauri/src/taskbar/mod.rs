@@ -16,7 +16,7 @@ mod win;
 #[cfg(target_os = "macos")]
 mod dock;
 #[cfg(target_os = "macos")]
-mod dock_owners;
+pub(crate) mod dock_owners;
 #[cfg(target_os = "macos")]
 mod mac;
 
