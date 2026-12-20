@@ -37,6 +37,12 @@ describe("AccountRow Claude Desktop button", () => {
     state.invokeMock.mockReset().mockResolvedValue(undefined)
   })
 
+  it("opens ChatGPT for a Codex account", async () => {
+    render(<AccountRow account={{ ...claudeAccount, provider: "codex" }} />)
+    await userEvent.click(screen.getByRole("button", { name: /in ChatGPT Desktop/ }))
+    expect(state.invokeMock).toHaveBeenCalledWith("open_chatgpt_desktop", { accountId: claudeAccount.id })
+  })
+
   it("opens the Claude account in Claude Desktop", async () => {
     render(<AccountRow account={claudeAccount} />)
     await userEvent.click(screen.getByRole("button", { name: OPEN_BUTTON }))

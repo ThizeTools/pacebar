@@ -3,7 +3,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core"
 import { LazyStore } from "@tauri-apps/plugin-store"
 import { useMenuBarDark } from "@/hooks/app/use-menu-bar-dark"
 import { useWidgetRows } from "@/hooks/app/use-widget-rows"
-import { accountLabel, claudeAccountId } from "@/lib/claude-desktop"
+import { accountLabel, desktopAccountId } from "@/lib/desktop-accounts"
 import { dockBundleIdsFor } from "@/lib/dock-apps"
 import { renderDockOverlayPng, type DockOverlayOptions } from "@/lib/dock-overlay-image"
 import { getIconMask } from "@/lib/icon-mask"
@@ -66,8 +66,8 @@ import { useAppUiStore } from "@/stores/app-ui-store"
 const SETTINGS_STORE_PATH = "settings.json"
 
 /**
- * One overlay per provider that has a Dock app; empty when the style is off. Claude account overlays carry the
- * account id, and draw the account name (in the `accountMode` look) when `showAccountNames` and the mode is not "off".
+ * One overlay per provider that has a Dock app; empty when the style is off. Desktop account overlays carry the
+ * account id, and draw the account name (in the `accountMode` look) when `namedAccounts` and the mode is not "off".
  */
 async function renderDockOverlays(
   providers: TaskbarProvider[],
@@ -75,16 +75,16 @@ async function renderDockOverlays(
   opts: DockOverlayOptions,
   accountMode: DockOverlayAccountLabel,
   names: Record<string, string>,
-  showAccountNames: boolean
+  namedAccounts: string[]
 ): Promise<DockOverlay[]> {
   const overlays: DockOverlay[] = []
   if (style === "off") return overlays
   for (const provider of providers) {
     const bundleIds = dockBundleIdsFor(provider.id)
     if (bundleIds.length === 0) continue
-    const accountId = claudeAccountId(provider.id)
+    const accountId = desktopAccountId(provider.id)
     const account =
-      accountId && showAccountNames && accountMode !== "off"
+      accountId && namedAccounts.includes(provider.id) && accountMode !== "off"
         ? { mode: accountMode, name: accountLabel(names[provider.id] ?? provider.id) }
         : undefined
     const png = await renderDockOverlayPng(provider, account ? { ...opts, account } : opts)
@@ -96,8 +96,7 @@ async function renderDockOverlays(
 
 /** Pushes provider rows to the native taskbar widget whenever their content changes. */
 export function useTaskbarWidgetSync(): void {
-  const { rowsFor, claudeAccountCount } = useWidgetRows()
-  const showAccountNames = claudeAccountCount >= 2
+  const { rowsFor, namedAccounts } = useWidgetRows()
   const updateReady = useAppUiStore((state) => state.updateReady)
   const lastSentKeyRef = useRef<string | null>(null)
   const dark = useMenuBarDark()
@@ -216,11 +215,11 @@ export function useTaskbarWidgetSync(): void {
     const rendered = usesRenderedWidget()
     const menuBarRows = rowsFor(menuBarOverrides.providers)
     const draft = buildTaskbarPayload(menuBarRows)
-    if (showAccountNames && menuBarAccountLabel !== "off") {
-      // 2+ Claude accounts: each account provider also carries its name for the menu bar render.
+    if (namedAccounts.length && menuBarAccountLabel !== "off") {
+      // 2+ Desktop accounts: each account provider also carries its name for the menu bar render.
       const rowNames = new Map(menuBarRows.map((row) => [row.id, row.name]))
       for (const provider of draft.providers) {
-        if (claudeAccountId(provider.id) !== null) {
+        if (namedAccounts.includes(provider.id)) {
           provider.accountName = accountLabel(rowNames.get(provider.id) ?? provider.id)
         }
       }
@@ -232,7 +231,7 @@ export function useTaskbarWidgetSync(): void {
     const menuBarColors = effectiveColors(global, menuBarOverrides)
     const dockColors = effectiveColors(global, dockOverrides)
     const draftKey = rendered
-      ? `${JSON.stringify(draft)}|${dark ? "dark" : "light"}|${JSON.stringify(backdrop)}|${style}|${menuBarAccountLabel}|${JSON.stringify(menuBarColors)}|${dockStyle}|${dockAccountLabel}|${showAccountNames}|${JSON.stringify(dockDraft)}|${JSON.stringify(dockColors)}|${updateReady}`
+      ? `${JSON.stringify(draft)}|${dark ? "dark" : "light"}|${JSON.stringify(backdrop)}|${style}|${menuBarAccountLabel}|${JSON.stringify(menuBarColors)}|${dockStyle}|${dockAccountLabel}|${namedAccounts}|${JSON.stringify(dockDraft)}|${JSON.stringify(dockColors)}|${updateReady}`
       : JSON.stringify(draft)
     if (draftKey === lastSentKeyRef.current) return
 
@@ -280,7 +279,7 @@ export function useTaskbarWidgetSync(): void {
             { ...dockColors, updateDot: updateReady },
             dockAccountLabel,
             dockNames,
-            showAccountNames
+            namedAccounts
           )
         } catch (error) {
           console.error("Failed to render Dock overlays:", error)
@@ -299,5 +298,5 @@ export function useTaskbarWidgetSync(): void {
     return () => {
       cancelled = true
     }
-  }, [rowsFor, dark, backdrop, style, menuBarAccountLabel, colors, textColors, toneModes, dockStyle, dockAccountLabel, showAccountNames, menuBarOverrides, dockOverrides, updateReady])
+  }, [rowsFor, dark, backdrop, style, menuBarAccountLabel, colors, textColors, toneModes, dockStyle, dockAccountLabel, namedAccounts, menuBarOverrides, dockOverrides, updateReady])
 }

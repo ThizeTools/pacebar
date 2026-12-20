@@ -13,10 +13,12 @@ import type { AccountProvider } from "@/lib/accounts"
 export function AccountsTab() {
   const { accounts, providers, error, refresh } = useAccounts()
   const { login, begin, cancel } = useAccountLogin(refresh)
+  const [target, setTarget] = useState<string>()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [apiKeyProvider, setApiKeyProvider] = useState<AccountProvider | null>(null)
 
   const handlePick = (provider: AccountProvider) => {
+    setTarget(undefined)
     setPickerOpen(false)
     if (provider.kind === "api-key") setApiKeyProvider(provider)
     else void begin(provider)
@@ -51,7 +53,10 @@ export function AccountsTab() {
             <p className="flex min-h-11 items-center px-3.5 py-2 text-[13px] text-muted-foreground">No accounts yet</p>
           </SettingsGroup>
         ) : (
-          <AccountList accounts={accounts} providers={providers} />
+          <AccountList accounts={accounts} providers={providers} onSignIn={(provider, id) => {
+            setTarget(id)
+            void begin(provider, id)
+          }} />
         )
       ) : error ? null : (
         <SettingsGroup>
@@ -66,7 +71,7 @@ export function AccountsTab() {
         <LoginDialog
           login={login}
           onCancel={() => void cancel()}
-          onRetry={() => void begin(login.provider)}
+          onRetry={() => void begin(login.provider, target)}
         />
       ) : null}
       {apiKeyProvider ? (

@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event"
 import { ACCOUNTS_CHANGED_EVENT } from "@/lib/accounts"
 
 /** Calls `onChanged` after any account is added, removed or renamed. */
-export function useAccountsChanged(onChanged: () => void) {
+export function useAccountsChanged(onChanged: (signedInId?: string | null) => void) {
   const handlerRef = useRef(onChanged)
 
   useEffect(() => {
@@ -16,7 +16,7 @@ export function useAccountsChanged(onChanged: () => void) {
     let cancelled = false
     let unlisten: (() => void) | undefined
 
-    void listen(ACCOUNTS_CHANGED_EVENT, () => handlerRef.current())
+    void listen<string | null>(ACCOUNTS_CHANGED_EVENT, (event) => handlerRef.current(event?.payload))
       .then((fn) => {
         if (cancelled) fn()
         else unlisten = fn

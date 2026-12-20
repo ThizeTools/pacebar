@@ -18,6 +18,14 @@ use tauri_plugin_opener::OpenerExt;
 
 pub use store::{init, Account};
 
+pub(crate) fn codex_credentials(id: &str) -> Result<serde_json::Value, String> {
+    let account = store::find(id).ok_or("Account not found")?;
+    if account.provider != "codex" {
+        return Err("Not a ChatGPT account".into());
+    }
+    serde_json::from_str(&store::read_secret(id)?).map_err(|_| "Invalid ChatGPT credentials".into())
+}
+
 /// Claude account id (`account.uuid` from the OAuth token response) of an OpenUsage Claude account.
 pub(crate) fn claude_account_uuid(account_id: &str) -> Result<String, String> {
     let account = store::find(account_id).ok_or("Account not found")?;
@@ -182,6 +190,7 @@ pub async fn start_account_login(
     app_handle: AppHandle,
     state: tauri::State<'_, Mutex<AppState>>,
     provider_id: String,
+    account_id: Option<String>,
 ) -> Result<LoginStarted, String> {
     let (name, spec) = find_spec(&state, &provider_id)?;
     let opener = app_handle.clone();
@@ -201,14 +210,16 @@ pub async fn start_account_login(
 
     let (app, id) = (app_handle.clone(), login_id.clone());
     std::thread::spawn(move || {
-        let result = finish(cancel).and_then(|credentials| store::add(&provider_id, &name, &credentials.to_string()));
+        let result = finish(cancel).and_then(|credentials| {
+            store::save_login(&provider_id, &name, &credentials, account_id.as_deref())
+        });
         if let Ok(mut logins) = LOGINS.lock() {
             logins.get_or_insert_with(HashMap::new).remove(&id);
         }
         let payload = match result {
             Ok(account) => {
                 log::info!("signed in to {} (account {})", provider_id, account.id);
-                changed(&app);
+                let _ = app.emit("accounts:changed", format!("{}@{}", provider_id, account.id));
                 LoginFinished { login_id: id, ok: true, account_id: Some(account.id), error: None }
             }
             Err(error) => {

@@ -16,7 +16,7 @@ describe("AccountLabelPicker", () => {
     expect(screen.getByRole("radio", { name: "Beside" })).toHaveAttribute("aria-checked", "false")
     expect(screen.getByRole("radio", { name: "On top" })).toHaveAttribute("aria-checked", "false")
     expect(screen.getByRole("radio", { name: "On top" })).toHaveAttribute("data-menu-bar-account-label", "top")
-    expect(screen.getByText("Shown when more than one Claude account is registered.")).toBeInTheDocument()
+    expect(screen.getByText("Shown for multiple accounts of the same app (Claude or ChatGPT).")).toBeInTheDocument()
   })
 
   it("calls onChange with the clicked card, not for the selected one", async () => {

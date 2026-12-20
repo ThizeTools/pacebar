@@ -538,16 +538,22 @@ impl Worker {
             return;
         }
         self.pngs = overlays.iter().map(|overlay| decode_png(&overlay.png)).collect();
-        for id in overlays.iter().filter_map(|overlay| overlay.account_id.as_ref()) {
+        for overlay in &overlays {
+            let Some(id) = &overlay.account_id else { continue };
             if self.account_uuids.contains_key(id) {
                 continue;
             }
             // Failures are not cached: retried when the overlays change (e.g. after signing in again).
-            match crate::accounts::claude_account_uuid(id) {
+            let identity = if overlay.bundle_ids.iter().any(|b| b == "com.openai.codex") {
+                crate::chatgpt_desktop::account_identity(id)
+            } else {
+                crate::accounts::claude_account_uuid(id)
+            };
+            match identity {
                 Ok(uuid) => {
                     self.account_uuids.insert(id.clone(), uuid);
                 }
-                Err(error) => log::warn!("dock overlay: no Claude account for {id}: {error}"),
+                Err(error) => log::warn!("dock overlay: no account for {id}: {error}"),
             }
         }
         self.wants = overlays
@@ -594,7 +600,7 @@ impl Worker {
                 .and_then(|item| super::dock_owners::main_pid(&pids).map(|pid| (item.element.clone(), pid)));
             let found = owners.update(&tiles, &pids, pinned.as_ref().map(|(tile, pid)| (tile, *pid)));
             for (&i, pid) in indices.iter().zip(found) {
-                items[i].account = pid.and_then(super::dock_owners::process_account);
+                items[i].account = pid.and_then(|pid| super::dock_owners::process_account(pid, bundle));
             }
         }
     }

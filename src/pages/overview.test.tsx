@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   mac: false,
 }))
 
+vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }))
+
 vi.mock("@/lib/settings-window", () => ({
   openSettingsTab: vi.fn(() => Promise.resolve()),
 }))
@@ -133,6 +135,29 @@ describe("OverviewPage Claude Desktop button", () => {
     state.windows = true
     state.mac = false
     state.invokeMock.mockReset().mockResolvedValue(undefined)
+  })
+
+  it.each([null, 123])("reauthenticates only the expired account with last update %s", async (lastUpdatedAt) => {
+    const expired = {
+      ...accountPlugin("claude@def"),
+      error: "Sign in again in Settings → Accounts.",
+      lastUpdatedAt,
+    }
+    state.invokeMock.mockResolvedValue({ loginId: "login-1" })
+    render(<OverviewPage plugins={[accountPlugin("claude@abc"), expired]} resetTimerDisplayMode="relative" />)
+    await userEvent.click(screen.getByRole("button", { name: "Sign in again" }))
+    expect(state.invokeMock).toHaveBeenCalledWith("start_account_login", { providerId: "claude", accountId: "def" })
+    expect(screen.getByText("Waiting for browser…")).toBeVisible()
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(state.invokeMock).toHaveBeenCalledWith("cancel_account_login", { loginId: "login-1" })
+  })
+
+  it.each(["windows", "mac"])("opens the selected ChatGPT profile on %s", async (platform) => {
+    state.windows = platform === "windows"
+    state.mac = platform === "mac"
+    render(<OverviewPage plugins={[accountPlugin("codex@one"), accountPlugin("codex@two")]} resetTimerDisplayMode="relative" />)
+    await userEvent.click(screen.getAllByRole("button", { name: "ChatGPT Desktop" })[1])
+    expect(state.invokeMock).toHaveBeenCalledWith("open_chatgpt_desktop", { accountId: "two" })
   })
 
   it("opens a Claude account in Claude Desktop", async () => {

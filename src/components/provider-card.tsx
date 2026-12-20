@@ -1,3 +1,5 @@
+import { ClaudeSignIn } from "@/components/accounts/claude-sign-in"
+import { desktopAccountId } from "@/lib/desktop-accounts"
 import { useMemo } from "react"
 import { AlertCircle, AppWindow, Clock, ExternalLink, RefreshCw } from "lucide-react"
 import { openUrl } from "@tauri-apps/plugin-opener"
@@ -18,6 +20,7 @@ import { buildPaceDetailText, formatCompactDuration, getPaceStatusText, getRunsO
 import { formatAtLabel, formatResetAbsoluteLabel, formatResetRelativeLabel, formatResetTooltipText } from "@/lib/reset-tooltip"
 
 interface ProviderCardProps {
+  pluginId?: string
   name: string
   plan?: string
   links?: PluginLink[]
@@ -32,10 +35,7 @@ interface ProviderCardProps {
   scopeFilter?: "overview" | "all"
   resetTimerDisplayMode?: ResetTimerDisplayMode
   onResetTimerDisplayModeToggle?: () => void
-  /** Claude account instances (Windows, macOS): opens that account's Claude Desktop window. */
-  onOpenClaudeDesktop?: () => void
-  /** Why the last "Claude Desktop" click failed; shown under the buttons. */
-  claudeDesktopError?: string | null
+  desktop?: { name: string; open: () => void; error: string | null }
 }
 
 /** Same amber the plugins use for their own rate-limit badge. */
@@ -116,6 +116,7 @@ function formatRelativeTime(diffMs: number): string {
 }
 
 export function ProviderCard({
+  pluginId,
   name,
   plan,
   links = [],
@@ -129,8 +130,7 @@ export function ProviderCard({
   scopeFilter = "all",
   resetTimerDisplayMode = "relative",
   onResetTimerDisplayModeToggle,
-  onOpenClaudeDesktop,
-  claudeDesktopError,
+  desktop,
 }: ProviderCardProps) {
   // Filter lines based on scope - match by label since runtime lines can differ from manifest
   const overviewLabels = new Set(
@@ -151,6 +151,9 @@ export function ProviderCard({
 
   // "has ever loaded" — true if either we have a prior success timestamp,
   // or the parent is passing lines directly (tests + legacy state paths).
+  const signInId = pluginId?.startsWith("claude@") && error?.startsWith("Sign in again in Settings")
+    ? desktopAccountId(pluginId)
+    : null
   const hasStaleData = lastUpdatedAt != null || filteredLines.length > 0
   const isRefreshingWithData = loading && hasStaleData
 
@@ -244,7 +247,7 @@ export function ProviderCard({
             </Badge>
           )}
         </div>
-        {(visibleLinks.length > 0 || onOpenClaudeDesktop) && (
+        {(visibleLinks.length > 0 || desktop) && (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {visibleLinks.map((link) => (
               <Button
@@ -260,23 +263,24 @@ export function ProviderCard({
                 <ExternalLink className="size-3 opacity-70" />
               </Button>
             ))}
-            {onOpenClaudeDesktop && (
+            {desktop && (
               <Button
                 variant="secondary"
                 size="xs"
                 className="h-6 max-w-full text-[11px] font-medium bg-muted hover:bg-muted/70 dark:bg-white/[0.06] dark:hover:bg-white/10"
-                onClick={onOpenClaudeDesktop}
+                onClick={desktop.open}
               >
-                <span className="truncate">Claude Desktop</span>
+                <span className="truncate">{desktop.name}</span>
                 <AppWindow className="size-3 opacity-70" />
               </Button>
             )}
           </div>
         )}
-        {claudeDesktopError ? <p role="alert" className="mt-2 text-xs text-destructive">{claudeDesktopError}</p> : null}
-        {error && !hasStaleData && <PluginError message={error} />}
+        {desktop?.error ? <p role="alert" className="mt-2 text-xs text-destructive">{desktop.error}</p> : null}
+        {signInId && <ClaudeSignIn key={signInId} accountId={signInId} />}
+        {error && !signInId && !hasStaleData && <PluginError message={error} />}
 
-        {error && hasStaleData && (
+        {error && !signInId && hasStaleData && (
           <Tooltip>
             <TooltipTrigger
               render={(props) => (

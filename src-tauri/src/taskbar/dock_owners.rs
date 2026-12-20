@@ -192,10 +192,13 @@ fn dictionary_value(value: &CFType, key: &str) -> Option<CFType> {
     dictionary.find(CFString::new(key)).map(|found| found.clone())
 }
 
-/// Claude account uuid signed in to this Claude Desktop process (its data folder's `config.json`).
+/// Match the app process to the signed-in profile.
 /// Unreadable argv gives `None`, never the default folder.
-pub(super) fn process_account(pid: i32) -> Option<String> {
+pub(super) fn process_account(pid: i32, bundle: &str) -> Option<String> {
     let args = process_args(pid)?;
+    if bundle == "com.openai.codex" {
+        return crate::chatgpt_desktop::process_identity(user_data_dir(&args).as_deref());
+    }
     crate::claude_desktop::signed_in_account(user_data_dir(&args).as_deref())
 }
 

@@ -1,6 +1,6 @@
 import { ProviderCard } from "@/components/provider-card"
 import { Button } from "@/components/ui/button"
-import { useOpenClaudeDesktop } from "@/hooks/use-open-claude-desktop"
+import { useOpenDesktop } from "@/hooks/use-open-desktop"
 import type { PluginDisplayState } from "@/lib/plugin-types"
 import { openSettingsTab } from "@/lib/settings-window"
 import type { ResetTimerDisplayMode } from "@/lib/settings"
@@ -24,7 +24,7 @@ export function OverviewPage({
   resetTimerDisplayMode,
   onResetTimerDisplayModeToggle,
   }: OverviewPageProps) {
-  const { handlerFor, errorFor } = useOpenClaudeDesktop()
+  const desktopFor = useOpenDesktop()
 
   if (error) {
     return (
@@ -68,6 +68,7 @@ export function OverviewPage({
       {plugins.map((plugin) => (
         <ProviderCard
           key={plugin.meta.id}
+          pluginId={plugin.meta.id}
           name={plugin.meta.name}
           plan={plugin.data?.plan}
           loading={plugin.loading}
@@ -80,8 +81,7 @@ export function OverviewPage({
           scopeFilter="overview"
           resetTimerDisplayMode={resetTimerDisplayMode}
           onResetTimerDisplayModeToggle={onResetTimerDisplayModeToggle}
-          onOpenClaudeDesktop={handlerFor(plugin.meta.id)}
-          claudeDesktopError={errorFor(plugin.meta.id)}
+          desktop={desktopFor(plugin.meta.id)}
         />
       ))}
     </div>

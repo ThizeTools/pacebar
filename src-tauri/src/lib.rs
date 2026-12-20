@@ -15,6 +15,7 @@ mod tray;
 mod webkit_config;
 mod accounts;
 mod claude_desktop;
+mod chatgpt_desktop;
 mod taskbar;
 mod widget;
 
@@ -514,6 +515,7 @@ pub fn run() {
             accounts::remove_account,
             accounts::rename_account,
             claude_desktop::open_claude_desktop,
+            chatgpt_desktop::open_chatgpt_desktop,
             open_devtools,
             open_settings_window,
             start_probe_batch,

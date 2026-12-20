@@ -4,7 +4,7 @@ import { MenuBarImage } from "@/components/menu-bar-widget-preview"
 import { useModelDemoPayload } from "@/components/widget-tab/demo-payload"
 import type { WidgetAppearance, WidgetTabModel } from "@/components/widget-tab/types"
 import { useSystemDark } from "@/hooks/use-system-dark"
-import { accountLabel as accountPart, claudeAccountId } from "@/lib/claude-desktop"
+import { accountLabel as accountPart, multipleAccounts } from "@/lib/desktop-accounts"
 import { isWindowsPlatform } from "@/lib/platform"
 import type { MenuBarAccountLabel } from "@/lib/settings"
 import { cn } from "@/lib/utils"
@@ -55,11 +55,11 @@ export function MenuBarPreviewStrip({ model, zoom = 1, accountLabel, label, clas
   const dark = useSystemDark()
   const theme = dark ? "dark" : "light"
   const demoPayload = useModelDemoPayload(model)
-  // Account names (account part of the plugin name) once 2+ Claude accounts are registered; keyed on content.
-  const claudeAccounts = model.pluginsMeta.filter((meta) => claudeAccountId(meta.id) !== null)
+  // Account names (account part of the plugin name) once 2+ accounts of the same app are registered; keyed on content.
+  const accounts = model.pluginsMeta.filter((meta) => multipleAccounts(model.pluginsMeta, meta.id))
   const namesKey = JSON.stringify(
-    accountLabel !== undefined && accountLabel !== "off" && claudeAccounts.length >= 2
-      ? Object.fromEntries(claudeAccounts.map((meta) => [meta.id, accountPart(meta.name)]))
+    accountLabel !== undefined && accountLabel !== "off" && accounts.length >= 2
+      ? Object.fromEntries(accounts.map((meta) => [meta.id, accountPart(meta.name)]))
       : null
   )
   const payload = useMemo(() => {

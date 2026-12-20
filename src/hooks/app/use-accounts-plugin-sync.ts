@@ -12,7 +12,7 @@ type Args = {
 
 /**
  * Main window: when accounts change, reload the plugin list and probe the
- * enabled plugin ids that were not in the list before (new account instances).
+ * new or reauthenticated accounts that are enabled.
  */
 export function useAccountsPluginSync({
   startBatch,
@@ -20,7 +20,7 @@ export function useAccountsPluginSync({
   setErrorForPlugins,
   scheduleTrayIconUpdate,
 }: Args) {
-  useAccountsChanged(() => {
+  useAccountsChanged((signedInId) => {
     void (async () => {
       const previousIds = new Set(useAppPluginStore.getState().pluginsMeta.map((plugin) => plugin.id))
       const { meta, settings } = await reloadPluginList()
@@ -30,14 +30,14 @@ export function useAccountsPluginSync({
       store.setPluginSettings(settings)
       scheduleTrayIconUpdate("settings", 0)
 
-      const newlyEnabled = getEnabledPluginIds(settings).filter((id) => !previousIds.has(id))
-      if (newlyEnabled.length === 0) return
-      setLoadingForPlugins(newlyEnabled)
+      const toProbe = getEnabledPluginIds(settings).filter((id) => id === signedInId || !previousIds.has(id))
+      if (toProbe.length === 0) return
+      setLoadingForPlugins(toProbe)
       try {
-        await startBatch(newlyEnabled)
+        await startBatch(toProbe)
       } catch (error) {
         console.error("Failed to probe newly added accounts:", error)
-        setErrorForPlugins(newlyEnabled, "Failed to start probe")
+        setErrorForPlugins(toProbe, "Failed to start probe")
       }
     })().catch((error) => console.error("Failed to reload providers after account change:", error))
   })

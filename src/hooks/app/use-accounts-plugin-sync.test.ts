@@ -6,7 +6,7 @@ import type { PluginMeta } from "@/lib/plugin-types"
 
 const state = vi.hoisted(() => ({
   invokeMock: vi.fn(),
-  handlers: {} as Record<string, () => void>,
+  handlers: {} as Record<string, (event: { payload: string | null }) => void>,
   storeValues: {} as Record<string, unknown>,
 }))
 
@@ -16,7 +16,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 }))
 
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (name: string, cb: () => void) => {
+  listen: async (name: string, cb: (event: { payload: string | null }) => void) => {
     state.handlers[name] = cb
     return () => {
       delete state.handlers[name]
@@ -68,10 +68,10 @@ function renderSync(startBatch = vi.fn(() => Promise.resolve(undefined))) {
   return { startBatch, setLoadingForPlugins, setErrorForPlugins, scheduleTrayIconUpdate }
 }
 
-async function emitAccountsChanged() {
+async function emitAccountsChanged(payload: string | null = null) {
   await waitFor(() => expect(state.handlers["accounts:changed"]).toBeDefined())
   act(() => {
-    state.handlers["accounts:changed"]?.()
+    state.handlers["accounts:changed"]?.({ payload })
   })
 }
 
@@ -105,6 +105,13 @@ describe("useAccountsPluginSync", () => {
       order: ["claude", "claude@1a2b3c4d"],
       disabled: [],
     })
+  })
+
+  it("refreshes an existing account after signing in again", async () => {
+    useAppPluginStore.setState({ pluginsMeta: [claude, claudeWork] })
+    const { startBatch } = renderSync()
+    await emitAccountsChanged(claudeWork.id)
+    await waitFor(() => expect(startBatch).toHaveBeenCalledWith([claudeWork.id]))
   })
 
   it("does not probe again when no plugin id appeared", async () => {

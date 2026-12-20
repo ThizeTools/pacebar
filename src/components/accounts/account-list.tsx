@@ -6,6 +6,7 @@ import type { Account, AccountProvider } from "@/lib/accounts"
 type AccountListProps = {
   accounts: Account[]
   providers: AccountProvider[]
+  onSignIn: (provider: AccountProvider, id: string) => void
 }
 
 function groupByProvider(accounts: Account[]): { providerId: string; accounts: Account[] }[] {
@@ -19,7 +20,7 @@ function groupByProvider(accounts: Account[]): { providerId: string; accounts: A
 }
 
 /** Accounts grouped under their provider. */
-export function AccountList({ accounts, providers }: AccountListProps) {
+export function AccountList({ accounts, providers, onSignIn }: AccountListProps) {
   return (
     <>
       {groupByProvider(accounts).map(({ providerId, accounts: items }) => {
@@ -37,7 +38,12 @@ export function AccountList({ accounts, providers }: AccountListProps) {
             }
           >
             {items.map((account) => (
-              <AccountRow key={account.id} account={account} />
+              <AccountRow
+                key={account.id}
+                account={account}
+                duplicate={items.some((other) => other.id !== account.id && other.label === account.label)}
+                onSignIn={provider?.id === "claude" ? () => onSignIn(provider, account.id) : undefined}
+              />
             ))}
           </SettingsGroup>
         )
