@@ -41,7 +41,7 @@ You can move both thresholds.
 
 ## Installation
 
-Download the latest release from the [releases page](https://github.com/ThizeTools/pacebar/releases/latest):
+Download the latest release from the [releases page](https://github.com/thize/pacebar/releases/latest):
 
 - **macOS:** the `.dmg` for Apple Silicon (`aarch64`) or Intel (`x64`).
 - **Windows:** the `x64-setup.exe` installer or the `.msi`.
@@ -96,7 +96,7 @@ Read from local files (turn on in Settings → Providers):
 - **[Perplexity](docs/providers/perplexity.md)**: API balance and usage, from the Perplexity macOS app
 - **[Synthetic](docs/providers/synthetic.md)**: rate limits, subscription
 
-Missing a provider? [Open an issue](https://github.com/ThizeTools/pacebar/issues/new).
+Missing a provider? [Open an issue](https://github.com/thize/pacebar/issues/new).
 
 ## Documentation
 

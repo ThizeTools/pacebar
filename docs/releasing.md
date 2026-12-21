@@ -37,7 +37,7 @@ git push && git push origin v1.0.1
 
 The `Publish` workflow (`.github/workflows/publish.yml`) builds Windows, Mac Apple Silicon and Mac Intel, creates the
 GitHub release and uploads `latest.json` plus the `.sig` files. Installed apps find it at
-`https://github.com/ThizeTools/pacebar/releases/latest/download/latest.json`.
+`https://github.com/thize/pacebar/releases/latest/download/latest.json`.
 
 The tag, `package.json`, `tauri.conf.json` and `Cargo.toml` versions must match, or the workflow fails.
 

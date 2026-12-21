@@ -3,7 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener"
 import { SettingsGroup, SettingsPageHeader, SettingsRow } from "@/components/settings/settings-ui"
 import { Button } from "@/components/ui/button"
 
-const REPO_URL = "https://github.com/ThizeTools/pacebar"
+const REPO_URL = "https://github.com/thize/pacebar"
 
 function LinkButton({ label, url }: { label: string; url: string }) {
   return (
