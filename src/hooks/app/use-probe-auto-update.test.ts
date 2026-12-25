@@ -229,6 +229,27 @@ describe("useProbeAutoUpdate", () => {
     expect(result.current.autoUpdateNextAt).toBeNull()
   })
 
+  it("runs an overdue pass soon after the computer wakes from sleep", async () => {
+    const { startBatch } = setup({ order: ["a"] })
+    await advance(60_000)
+
+    // Sleep: the clock moves on, timers do not.
+    vi.setSystemTime(T0 + 60 * 60_000)
+    await advance(30_000)
+
+    expect(startBatch).toHaveBeenCalledTimes(1)
+  })
+
+  it("still runs the pass on time when the clock is set back", async () => {
+    const { startBatch } = setup({ order: ["a"] })
+    await advance(60_000)
+
+    vi.setSystemTime(T0 - 60 * 60_000)
+    await advance(REFRESH_INTERVAL_MS - 60_000)
+
+    expect(startBatch).toHaveBeenCalledTimes(1)
+  })
+
   it("stops its timer on unmount", async () => {
     const { unmount, startBatch } = setup({ order: ["a"] })
     unmount()

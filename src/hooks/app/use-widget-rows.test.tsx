@@ -26,10 +26,6 @@ vi.mock("@tauri-apps/plugin-store", () => ({
   }
 }))
 
-vi.mock("@/hooks/use-now-ticker", () => ({
-  useNowTicker: () => Date.now()
-}))
-
 vi.mock("@/lib/settings", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/settings")>()
   return {
@@ -112,6 +108,38 @@ describe("useWidgetRows", () => {
       expect(state.invokeMock).not.toHaveBeenCalledWith("start_probe_batch", expect.anything())
     } finally {
       state.listenMock.mockImplementation(async () => () => {})
+    }
+  })
+
+  it("keeps the expected pace moving while the panel is hidden", async () => {
+    vi.useFakeTimers()
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+    const hourMs = 60 * 60_000
+    const start = Date.parse("2026-12-25T12:00:00Z")
+    vi.setSystemTime(start)
+    const line = {
+      ...cachedOutput.lines[0],
+      resetsAt: new Date(start + 4 * hourMs).toISOString(),
+      periodDurationMs: 5 * hourMs
+    }
+    state.invokeMock.mockImplementation((command: string) =>
+      Promise.resolve(command === "list_plugins" ? [pluginMeta] : [{ ...cachedOutput, lines: [line] }])
+    )
+
+    try {
+      const { result } = renderHook(() => useWidgetRows())
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0)
+      })
+      expect(result.current.rows[0]?.expectedFraction).toBeCloseTo(0.2, 2)
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(hourMs)
+      })
+      expect(result.current.rows[0]?.expectedFraction).toBeCloseTo(0.4, 2)
+    } finally {
+      hidden.mockRestore()
+      vi.useRealTimers()
     }
   })
 

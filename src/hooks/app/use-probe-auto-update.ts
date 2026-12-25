@@ -11,6 +11,8 @@ import type { PluginState } from "@/hooks/app/types"
 /** How often a running pass is checked for completion, and how long it may take before the wait is dropped. */
 const SETTLE_POLL_MS = 250
 const SETTLE_TIMEOUT_MS = 60_000
+/** Longest single wait for the next pass, so a pass that came due while the computer slept runs soon after it wakes. */
+const DUE_CHECK_MS = 30_000
 
 type UseProbeAutoUpdateArgs = {
   pluginSettings: PluginSettings | null
@@ -67,9 +69,22 @@ export function useProbeAutoUpdate({
       }
     }
 
+    // Timers stop during sleep, so the wait goes in short steps checked against the clock.
+    // `leftMs` also counts down on its own: a clock set back cannot stall the schedule.
+    const waitUntilDue = (dueAt: number, leftMs: number) => {
+      const left = Math.min(leftMs, dueAt - Date.now())
+      if (left <= 0) {
+        void runPass()
+        return
+      }
+      const step = Math.min(left, DUE_CHECK_MS)
+      timer = setTimeout(() => waitUntilDue(dueAt, left - step), step)
+    }
+
     const scheduleNext = () => {
-      setAutoUpdateNextAt(Date.now() + REFRESH_INTERVAL_MS)
-      timer = setTimeout(runPass, REFRESH_INTERVAL_MS)
+      const dueAt = Date.now() + REFRESH_INTERVAL_MS
+      setAutoUpdateNextAt(dueAt)
+      waitUntilDue(dueAt, REFRESH_INTERVAL_MS)
     }
 
     const runPass = async () => {
@@ -95,8 +110,7 @@ export function useProbeAutoUpdate({
       if (!cancelled) scheduleNext()
     }
 
-    setAutoUpdateNextAt(Date.now() + REFRESH_INTERVAL_MS)
-    timer = setTimeout(runPass, REFRESH_INTERVAL_MS)
+    scheduleNext()
 
     return () => {
       cancelled = true

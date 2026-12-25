@@ -51,8 +51,9 @@ export function useWidgetRows(): {
     useState<WidgetProviderMetrics>(DEFAULT_WIDGET_PROVIDER_METRICS)
   const [paceThresholds, setPaceThresholds] = useState<PaceThresholds>(DEFAULT_PACE_THRESHOLDS)
 
-  // Re-render on a timer so expected-pace fractions advance even without probes.
-  const nowMs = useNowTicker({ intervalMs: 30_000 })
+  // Re-render on a timer so expected-pace fractions advance even without probes. Keeps running
+  // while the panel is hidden: the menu bar widget and Dock overlays stay on screen.
+  const nowMs = useNowTicker({ intervalMs: 30_000, pauseWhenHidden: false })
 
   // Listen for ALL probe results (the main window owns the scheduler and
   // broadcasts to every window); this hook is a passive consumer.
