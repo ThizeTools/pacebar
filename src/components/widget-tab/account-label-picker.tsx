@@ -42,7 +42,7 @@ export function AccountLabelPicker({
 }) {
   return (
     <div className="space-y-1.5">
-      <p className="text-[12px] text-muted-foreground">Shown when more than one Claude account is registered.</p>
+      <p className="text-[12px] text-muted-foreground">Shown for multiple accounts of the same app (Claude or ChatGPT).</p>
       <div role="radiogroup" aria-label="Menu bar account name" className="grid grid-cols-4 gap-2">
         {MENU_BAR_ACCOUNT_LABELS.map((id) => {
           const selected = id === value

@@ -1,5 +1,5 @@
 import { ProviderCard } from "@/components/provider-card"
-import { useOpenClaudeDesktop } from "@/hooks/use-open-claude-desktop"
+import { useOpenDesktop } from "@/hooks/use-open-desktop"
 import type { PluginDisplayState } from "@/lib/plugin-types"
 import type { ResetTimerDisplayMode } from "@/lib/settings"
 
@@ -16,7 +16,7 @@ export function ProviderDetailPage({
   resetTimerDisplayMode,
   onResetTimerDisplayModeToggle,
 }: ProviderDetailPageProps) {
-  const { handlerFor, errorFor } = useOpenClaudeDesktop()
+  const desktopFor = useOpenDesktop()
 
   if (!plugin) {
     return (
@@ -30,6 +30,7 @@ export function ProviderDetailPage({
 
   return (
     <ProviderCard
+      pluginId={pluginId}
       name={plugin.meta.name}
       plan={plugin.data?.plan}
       links={plugin.meta.links}
@@ -43,8 +44,7 @@ export function ProviderDetailPage({
       scopeFilter="all"
       resetTimerDisplayMode={resetTimerDisplayMode}
       onResetTimerDisplayModeToggle={onResetTimerDisplayModeToggle}
-      onOpenClaudeDesktop={handlerFor(pluginId)}
-      claudeDesktopError={errorFor(pluginId)}
+      desktop={desktopFor(pluginId)}
     />
   )
 }

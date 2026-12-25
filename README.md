@@ -17,14 +17,18 @@ Claude accounts side by side and see at a glance which one still has room.
 | **Windows** | <img src="assets/readme/windows-light.jpg" alt="Pacebar taskbar widget and panel on Windows, light mode" width="400"> | <img src="assets/readme/windows-dark.jpg" alt="Pacebar taskbar widget and panel on Windows, dark mode" width="400"> |
 | **Settings** | <img src="assets/readme/settings-light.jpg" alt="Pacebar Settings window on the Accounts page, with two Claude accounts and ChatGPT, light mode" width="400"> | <img src="assets/readme/settings-dark.jpg" alt="Pacebar Settings window on the Accounts page, with two Claude accounts and ChatGPT, dark mode" width="400"> |
 
-## Several Claude accounts at once
+## Multiple Claude and ChatGPT accounts
 
-Work and personal, or one per client: add every Claude account you have and use them all at the same time.
+Add accounts in Settings → Accounts. On macOS and Windows, open the desktop app from a usage card or the account row.
+
+For ChatGPT, install the current desktop app (Microsoft Store on Windows). Pacebar matches both the user and workspace.
+Sign in to the matching account in each new window once. Extra profiles live in `~/Library/Application Support/ChatGPT-Contas`
+on macOS and `%USERPROFILE%\ChatGPT-Contas` on Windows. Removing a Pacebar account leaves those profiles intact.
+Profile separation depends on the desktop app honoring its launch options.
 
 - **Each account on its own.** Its own card with usage, pace and reset times.
-- **Its own Claude Desktop.** The Claude Desktop button opens that account in its own Claude Desktop window, so
-  two accounts run side by side.
-- **Its own Dock icon.** Each account's Claude Desktop icon shows that account's usage and name.
+- **Separate windows.** Open Claude Desktop or ChatGPT Desktop for each account.
+- **Its own Dock icon.** Each matched desktop icon shows that account's usage and name.
 - **Easy to tell apart.** With two or more accounts, the menu bar widget and the Dock mark each one with its
   initial, a tag or its name.
 

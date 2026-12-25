@@ -3,7 +3,7 @@ import { selectDemoProviders, DEFAULT_DEMO_TONES, type DemoTone } from "@/compon
 import { SurfaceOverrides, withOverrides } from "@/components/widget-tab/surface-overrides"
 import type { WidgetTabModel } from "@/components/widget-tab/types"
 import { useSurfaceOverrides } from "@/components/widget-tab/use-surface-overrides"
-import { accountLabel, claudeAccountId } from "@/lib/claude-desktop"
+import { accountLabel, multipleAccounts } from "@/lib/desktop-accounts"
 import { dockBundleIdsFor } from "@/lib/dock-apps"
 import { renderDockOverlayPng } from "@/lib/dock-overlay-image"
 import {
@@ -161,7 +161,7 @@ export function DockOverlaySection({ model: globalModel }: { model: WidgetTabMod
   const [style, setStyle] = useState<DockOverlayStyle>(DEFAULT_DOCK_OVERLAY_STYLE)
   const [accountMode, setAccountMode] = useState<DockOverlayAccountLabel>(DEFAULT_DOCK_OVERLAY_ACCOUNT_LABEL)
   const [pngs, setPngs] = useState<Record<string, string | null>>({})
-  const registeredClaudeAccounts = model.pluginsMeta.filter((meta) => claudeAccountId(meta.id) !== null).length
+  const meta = model.pluginsMeta
 
   // Models arrive as fresh objects on every render: key on the content that decides the overlay.
   const previewKey = JSON.stringify({
@@ -209,12 +209,10 @@ export function DockOverlaySection({ model: globalModel }: { model: WidgetTabMod
       try {
         const opts = { colors, toneModes, textColors }
         const withDockApp = providers.filter((provider) => provider.hasDockApp)
-        // The name shows once 2+ Claude accounts are registered, so the preview draws it on account tiles then.
-        const showNames = registeredClaudeAccounts >= 2
         const rendered = await Promise.all(
           withDockApp.map(async (provider) => {
             const account =
-              showNames && accountMode !== "off" && claudeAccountId(provider.id)
+              accountMode !== "off" && multipleAccounts(meta, provider.id)
                 ? { mode: accountMode, name: accountLabel(provider.name) }
                 : undefined
             const png = await renderDockOverlayPng(provider.overlay, account ? { ...opts, account } : opts)
@@ -229,7 +227,7 @@ export function DockOverlaySection({ model: globalModel }: { model: WidgetTabMod
     return () => {
       cancelled = true
     }
-  }, [providers, colors, toneModes, textColors, style, accountMode, registeredClaudeAccounts])
+  }, [providers, colors, toneModes, textColors, style, accountMode, meta])
 
   const save = (next: DockOverlayStyle) => {
     setStyle(next)
@@ -298,7 +296,7 @@ export function DockOverlaySection({ model: globalModel }: { model: WidgetTabMod
         <div className="space-y-1.5">
           <p className="text-[12px] text-muted-foreground">Account name</p>
           <p className="text-[12px] text-muted-foreground">
-            Shown when more than one Claude account is registered.
+            Shown for multiple accounts of the same app (Claude or ChatGPT).
           </p>
           <div role="radiogroup" aria-label="Dock account name" className="grid grid-cols-4 gap-2">
             {ACCOUNT_OPTIONS.map((option) => {

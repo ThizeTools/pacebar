@@ -3,17 +3,20 @@ import { invoke } from "@tauri-apps/api/core"
 import { AppWindow, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { errorMessage, type Account } from "@/lib/accounts"
-import { claudeDesktopSupported, openClaudeDesktop } from "@/lib/claude-desktop"
+import { desktopApp } from "@/lib/desktop-accounts"
 
 const INPUT_CLASS =
   "h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
 
 type AccountRowProps = {
   account: Account
+  onSignIn?: () => void
+  duplicate?: boolean
 }
 
-/** One account: open in Claude Desktop (Claude, Windows and macOS), inline rename (pencil, Enter saves, Escape cancels) and remove with confirm. */
-export function AccountRow({ account }: AccountRowProps) {
+/** One account: open the desktop app, inline rename (pencil, Enter saves, Escape cancels) and remove with confirm. */
+export function AccountRow({ account, onSignIn, duplicate }: AccountRowProps) {
+  const [confirming, setConfirming] = useState(false)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(account.label)
   const [busy, setBusy] = useState(false)
@@ -46,7 +49,6 @@ export function AccountRow({ account }: AccountRowProps) {
   }
 
   const handleRemove = async () => {
-    if (!window.confirm(`Remove "${account.label}"?`)) return
     setBusy(true)
     setError(null)
     try {
@@ -58,12 +60,13 @@ export function AccountRow({ account }: AccountRowProps) {
     }
   }
 
+  const desktop = desktopApp(`${account.provider}@${account.id}`)
   const handleOpenDesktop = async () => {
     setError(null)
     try {
-      await openClaudeDesktop(account.id)
+      await desktop?.open()
     } catch (err) {
-      console.error("Failed to open Claude Desktop:", err)
+      console.error("Failed to open desktop app:", err)
       setError(errorMessage(err))
     }
   }
@@ -74,7 +77,18 @@ export function AccountRow({ account }: AccountRowProps) {
 
   return (
     <div className="flex min-h-11 flex-col justify-center px-3.5 py-2">
-      {editing ? (
+      {duplicate && (
+        <span className="text-xs text-muted-foreground">Added {new Date(account.createdAt).toLocaleString()}</span>
+      )}
+      {confirming ? (
+        <div className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-sm">Remove {account.label}?</span>
+          <Button type="button" size="sm" variant="outline" disabled={busy}
+            onClick={() => { setConfirming(false); setError(null) }}>Cancel</Button>
+          <Button type="button" size="sm" variant="destructive" disabled={busy}
+            onClick={() => void handleRemove()}>Remove</Button>
+        </div>
+      ) : editing ? (
         <form className="flex items-center gap-2" onSubmit={handleRename}>
           <input
             aria-label="Account name"
@@ -93,13 +107,18 @@ export function AccountRow({ account }: AccountRowProps) {
       ) : (
         <div className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-sm">{account.label}</span>
-          {account.provider === "claude" && claudeDesktopSupported() ? (
+          {onSignIn && (
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onSignIn}>
+              Sign in again
+            </Button>
+          )}
+          {desktop ? (
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={`Open ${account.label} in Claude Desktop`}
-              title="Open in Claude Desktop"
+              aria-label={`Open ${account.label} in ${desktop.name}`}
+              title={`Open in ${desktop.name}`}
               disabled={busy}
               onClick={() => void handleOpenDesktop()}
             >
@@ -122,7 +141,7 @@ export function AccountRow({ account }: AccountRowProps) {
             size="icon-sm"
             aria-label={`Remove ${account.label}`}
             disabled={busy}
-            onClick={() => void handleRemove()}
+            onClick={() => { setError(null); setConfirming(true) }}
           >
             <Trash2 />
           </Button>

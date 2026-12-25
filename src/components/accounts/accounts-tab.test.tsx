@@ -133,19 +133,37 @@ describe("AccountsTab", () => {
     )
   })
 
-  it("removes an account only after confirmation", async () => {
-    state.accounts = [workAccount]
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false)
+  it("distinguishes duplicates and removes only the confirmed account", async () => {
+    const newer = { ...workAccount, id: "deadbeef", createdAt: "2026-02-02T00:00:00Z" }
+    state.accounts = [workAccount, newer]
+    mockBackend({ remove_account: async ({ id }) => {
+      state.accounts = state.accounts.filter((account) => account.id !== id)
+    } })
     render(<AccountsTab />)
-    await screen.findByText("work account")
+    await screen.findByText(`Added ${new Date(workAccount.createdAt).toLocaleString()}`)
+    expect(screen.getByText(`Added ${new Date(newer.createdAt).toLocaleString()}`)).toBeVisible()
 
-    await userEvent.click(screen.getByRole("button", { name: "Remove work account" }))
+    const firstTrash = () => screen.getAllByRole("button", { name: "Remove work account" })[0]
+    await userEvent.click(firstTrash())
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
     expect(state.invokeMock).not.toHaveBeenCalledWith("remove_account", expect.anything())
 
-    confirmSpy.mockReturnValue(true)
-    await userEvent.click(screen.getByRole("button", { name: "Remove work account" }))
-    expect(state.invokeMock).toHaveBeenCalledWith("remove_account", { id: "1a2b3c4d" })
-    confirmSpy.mockRestore()
+    await userEvent.click(firstTrash())
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }))
+    expect(state.invokeMock).toHaveBeenCalledWith("remove_account", { id: workAccount.id })
+    emit("accounts:changed", null)
+    await waitFor(() => expect(screen.queryByText(/^Added /)).toBeNull())
+    expect(screen.getByText("work account")).toBeVisible()
+  })
+
+  it("signs in again with the selected Claude account id", async () => {
+    state.accounts = [workAccount]
+    mockBackend({ start_account_login: () => Promise.resolve({ loginId: "login-1" }) })
+    render(<AccountsTab />)
+    await userEvent.click(await screen.findByRole("button", { name: "Sign in again" }))
+    expect(state.invokeMock).toHaveBeenCalledWith("start_account_login", {
+      providerId: "claude", accountId: workAccount.id,
+    })
   })
 
   it("adds an API key account and sends the trimmed value", async () => {

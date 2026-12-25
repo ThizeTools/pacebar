@@ -5,7 +5,7 @@ import { LazyStore } from "@tauri-apps/plugin-store"
 import { useProbeState } from "@/hooks/app/use-probe-state"
 import { useAccountsChanged } from "@/hooks/app/use-accounts-changed"
 import { useNowTicker } from "@/hooks/use-now-ticker"
-import { claudeAccountId } from "@/lib/claude-desktop"
+import { multipleAccounts } from "@/lib/desktop-accounts"
 import type { CachedPluginOutput, PluginMeta, PluginOutput } from "@/lib/plugin-types"
 import { loadAvailablePlugins, reloadPluginList } from "@/lib/provider-discovery"
 import {
@@ -39,8 +39,7 @@ type ProbeResultEvent = { batchId: string; output: PluginOutput }
 export function useWidgetRows(): {
   rows: WidgetRow[]
   rowsFor: (selection: SurfaceProvidersOverride | null) => WidgetRow[]
-  /** Claude accounts registered in OpenUsage (Dock overlays name the account from 2 on). */
-  claudeAccountCount: number
+  namedAccounts: string[]
 } {
   const { pluginStates, handleProbeResult, hydrateFromCache } = useProbeState({})
 
@@ -193,7 +192,7 @@ export function useWidgetRows(): {
       nowMs,
     })
 
-  const claudeAccountCount = pluginsMeta.filter((meta) => claudeAccountId(meta.id) !== null).length
+  const namedAccounts = pluginsMeta.filter((meta) => multipleAccounts(pluginsMeta, meta.id)).map((m) => m.id)
 
-  return { rows: rowsFor(null), rowsFor, claudeAccountCount }
+  return { rows: rowsFor(null), rowsFor, namedAccounts }
 }

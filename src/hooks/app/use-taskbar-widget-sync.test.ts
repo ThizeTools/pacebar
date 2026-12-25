@@ -38,11 +38,11 @@ vi.mock("@/hooks/app/use-widget-rows", () => {
     tone: "on-track",
     metrics: [{ label: "Session", fraction: 0.4, expectedFraction: 0.3, tone: "on-track" }],
   })
-  const all = [row("claude", "Claude"), row("codex", "Codex"), row("claude@abc", "Claude · Work")]
+  const all = [row("claude", "Claude"), row("codex", "Codex"), row("claude@abc", "Claude · Work"), row("codex@xyz", "ChatGPT · Home")]
   // Global selection shows claude only; an override picks its own ids.
   const rowsFor = (selection: { providerIds: string[] | null } | null) =>
     all.filter((r) => (selection?.providerIds ?? ["claude"]).includes(r.id))
-  return { useWidgetRows: () => ({ rows: rowsFor(null), rowsFor, claudeAccountCount: state.claudeAccountCount }) }
+  return { useWidgetRows: () => ({ rows: rowsFor(null), rowsFor, namedAccounts: state.claudeAccountCount >= 2 ? ["claude@abc"] : [] }) }
 })
 vi.mock("@/lib/icon-mask", () => ({ getIconMask: vi.fn(async () => null) }))
 vi.mock("@/lib/settings", async () => {
@@ -236,6 +236,18 @@ describe("useTaskbarWidgetSync", () => {
     )
     // The menu bar still shows the global selection.
     expect((sentPayload()?.providers as { id: string }[]).map((p) => p.id)).toEqual(["claude"])
+  })
+
+  it("targets the matching ChatGPT Dock tile even with multiple Claude accounts", async () => {
+    state.mac = true
+    state.claudeAccountCount = 2
+    state.dockStyle = "pill"
+    state.overrides = { dock: { providers: { providerIds: ["codex@xyz"], providerMetrics: {} } } }
+    renderHook(() => useTaskbarWidgetSync())
+    await waitFor(() => expect(lastPayload()?.dockOverlays).toEqual([
+      { bundleIds: ["com.openai.codex"], png: "DOCK", accountId: "xyz" },
+    ]))
+    expect(state.dockMock.mock.calls.at(-1)?.[1].account).toBeUndefined()
   })
 
   it("sends the account id and draws the account name with 2+ Claude accounts registered", async () => {

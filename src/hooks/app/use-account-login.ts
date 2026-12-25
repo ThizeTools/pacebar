@@ -9,22 +9,24 @@ import {
   type LoginStarted,
 } from "@/lib/accounts"
 
+type LoginProvider = Pick<AccountProvider, "id" | "name">
+
 export type AccountLogin =
-  | { status: "starting"; provider: AccountProvider }
+  | { status: "starting"; provider: LoginProvider }
   | {
       status: "waiting"
-      provider: AccountProvider
+      provider: LoginProvider
       loginId: string
       verificationUrl: string | null
       userCode: string | null
     }
-  | { status: "failed"; provider: AccountProvider; message: string }
+  | { status: "failed"; provider: LoginProvider; message: string }
 
 /**
  * One sign-in at a time for oauth/device providers. The backend opens the
  * browser; completion arrives as `accounts:login-finished`.
  */
-export function useAccountLogin(onSignedIn: () => void) {
+export function useAccountLogin(onSignedIn?: () => void) {
   const [login, setLoginState] = useState<AccountLogin | null>(null)
   const loginRef = useRef<AccountLogin | null>(null)
   // Bumped on every begin/cancel so a start that resolves after the dialog was closed is stopped.
@@ -51,7 +53,7 @@ export function useAccountLogin(onSignedIn: () => void) {
       if (current?.status !== "waiting" || current.loginId !== payload.loginId) return
       if (payload.ok) {
         setLogin(null)
-        onSignedInRef.current()
+        onSignedInRef.current?.()
         return
       }
       if (payload.error === "cancelled") {
@@ -77,12 +79,12 @@ export function useAccountLogin(onSignedIn: () => void) {
   }, [setLogin])
 
   const begin = useCallback(
-    async (provider: AccountProvider) => {
+    async (provider: LoginProvider, accountId?: string) => {
       attemptRef.current += 1
       const attempt = attemptRef.current
       setLogin({ status: "starting", provider })
       try {
-        const started = await invoke<LoginStarted>("start_account_login", { providerId: provider.id })
+        const started = await invoke<LoginStarted>("start_account_login", { providerId: provider.id, accountId })
         if (attemptRef.current !== attempt) {
           await invoke("cancel_account_login", { loginId: started.loginId }).catch((error) =>
             console.error("Failed to cancel abandoned sign-in:", error)

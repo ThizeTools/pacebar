@@ -64,7 +64,58 @@ pub fn find(id: &str) -> Option<Account> {
     list().into_iter().find(|a| a.id == id)
 }
 
+fn same_claude_account(old: &serde_json::Value, new: &serde_json::Value) -> bool {
+    let Some(uuid) = old.pointer("/account/uuid").and_then(|id| id.as_str()) else {
+        return false;
+    };
+    !uuid.is_empty()
+        && new.pointer("/account/uuid").and_then(|id| id.as_str()) == Some(uuid)
+        && old.pointer("/organization/uuid") == new.pointer("/organization/uuid")
+}
+
+pub fn save_login(
+    provider: &str,
+    name: &str,
+    credentials: &serde_json::Value,
+    target: Option<&str>,
+) -> Result<Account, String> {
+    let json = credentials.to_string();
+    let _guard = LOCK.lock().unwrap_or_else(|p| p.into_inner());
+    let mut accounts = read_index();
+    if provider == "claude" {
+        for account in accounts.iter().rev().filter(|a| a.provider == provider) {
+            if target.is_some_and(|id| id != account.id) {
+                continue;
+            }
+            let old = serde_json::from_str(&read_secret(&account.id)?).map_err(|e| e.to_string())?;
+            if same_claude_account(&old, credentials) {
+                write_secret(&account.id, &json)?;
+                return Ok(account.clone());
+            }
+        }
+    }
+    if target.is_some() {
+        return Err("Sign in with the selected account and organization.".into());
+    }
+    append(&mut accounts, provider, name, &json)
+}
+
+#[test]
+fn claude_login_requires_matching_identity() {
+    use serde_json::json;
+    let saved = json!({"account":{"uuid":"a"}, "organization":{"uuid":"x"}});
+    assert!(same_claude_account(&saved, &saved));
+    assert!(!same_claude_account(&saved, &json!({"account":{"uuid":"b"}, "organization":{"uuid":"x"}})));
+    assert!(!same_claude_account(&saved, &json!({"account":{"uuid":"a"}, "organization":{"uuid":"y"}})));
+    assert!(!same_claude_account(&json!({}), &json!({})));
+}
+
 pub fn add(provider: &str, label: &str, credentials_json: &str) -> Result<Account, String> {
+    let _guard = LOCK.lock().unwrap_or_else(|p| p.into_inner());
+    append(&mut read_index(), provider, label, credentials_json)
+}
+
+fn append(accounts: &mut Vec<Account>, provider: &str, label: &str, credentials_json: &str) -> Result<Account, String> {
     let id = uuid::Uuid::new_v4().simple().to_string()[..8].to_string();
     write_secret(&id, credentials_json)?;
     let account = Account {
@@ -76,10 +127,8 @@ pub fn add(provider: &str, label: &str, credentials_json: &str) -> Result<Accoun
             .format(&time::format_description::well_known::Rfc3339)
             .unwrap_or_default(),
     };
-    let _guard = LOCK.lock().unwrap_or_else(|p| p.into_inner());
-    let mut accounts = read_index();
     accounts.push(account.clone());
-    write_index(&accounts)?;
+    write_index(accounts)?;
     Ok(account)
 }
 
